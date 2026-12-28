@@ -1,13 +1,13 @@
 # Cold Turkey Blocker: how it blocks, and how people get around it
 
 - **Date:** 2026-12-25
-- **Task:** Before building curfew (our own replacement), find out how Cold Turkey 4.9 Pro for macOS enforces its blocks and why the "Frozen Turkey" block Robin set for 22:00 on 2026-12-23 never fired.
-- **Method:** Read-only look at the install on Robin's Mac (bundle, entitlements, LaunchAgent, decoded settings from a copy of the DB, strings in the binary). The unpacked 4.9 installer, the vendor docs and changelog, HN, AlternativeTo, Trustpilot and GitHub. Reddit refused automated access, so it is not a source here.
+- **Task:** Before building curfew (our own replacement), find out how Cold Turkey 4.9 Pro for macOS enforces its blocks and why the "Frozen Turkey" block the authorin set for 22:00 on 2026-12-23 never fired.
+- **Method:** Read-only look at the install on the author's Mac (bundle, entitlements, LaunchAgent, decoded settings from a copy of the DB, strings in the binary). The unpacked 4.9 installer, the vendor docs and changelog, HN, AlternativeTo, Trustpilot and GitHub. Reddit refused automated access, so it is not a source here.
 - **May be outdated:** after the next major Cold Turkey release (5.x).
 
-## Why the 22:00 block didn't fire (Robin's Mac)
+## Why the 22:00 block didn't fire (the author's Mac)
 
-- The enforcer is `Cold Turkey Blocker -agent`. It runs as Robin's own user, from the LaunchAgent `/Library/LaunchAgents/com.getcoldturkey.blocker.agent.plist` (label `launchkeep.cold-turkey`, `KeepAlive`), and has been up since 22.11. It keeps its settings in memory and writes them back to `data-app.db`.
+- The enforcer is `Cold Turkey Blocker -agent`. It runs as the user's own account, from the LaunchAgent `/Library/LaunchAgents/com.getcoldturkey.blocker.agent.plist` (label `launchkeep.cold-turkey`, `KeepAlive`), and has been up since 22.11. It keeps its settings in memory and writes them back to `data-app.db`.
 - On 25.12. the copy of the DB says `"Frozen Turkey": {"enabled": "false", …}`. Its schedule now has only 22:00–24:00, for Sun–Thu and Sat. The edit from 23.12. (enabled, every day 22–24 plus 0–6) is gone: the agent overwrote it with its in-memory state. So editing the DB from outside does nothing while the agent runs. The supported way in is its own CLI (`-start "Block" -random-text N`, `-add-device-block`, `-status`, `-list-blocks`).
 - Consequence for curfew: Cold Turkey has no active night lock right now, so two locks won't run at once. It would only become active again if someone switched it on in the Cold Turkey UI. `curfew doctor` should check for that.
 
@@ -26,7 +26,7 @@
 | Uninstall | The installer refuses to run if the `installer-locked` file exists. The in-app uninstaller fails while locked. The reinstall page makes you wait 70 s. | Weak: a single marker file. |
 | Restart | Agent starts at login. A `ctjustrestarted` marker drives the "restart" lock. Since 4.2 it also covers new users. Since 4.9.1, waking from sleep counts as a login. | OK |
 
-**Locks:** timer, random text (1–999 characters; random words since 4.5; Robin's "400 words" setting is `randomTextLength: "400,words,show,keep,"`), time range, restart, password (Pro), delay (4.6). **Breaks:** pomodoro, allowance (counts only with mouse activity), random-text break, delay break, "pause for a cause". **Stats:** local only, can be exported as JSON. **CLI:** `-start/-stop/-lock/-random-text/-add-block/-add-device-block/-status/-list-blocks`.
+**Locks:** timer, random text (1–999 characters; random words since 4.5; the author's "400 words" setting is `randomTextLength: "400,words,show,keep,"`), time range, restart, password (Pro), delay (4.6). **Breaks:** pomodoro, allowance (counts only with mouse activity), random-text break, delay break, "pause for a cause". **Stats:** local only, can be exported as JSON. **CLI:** `-start/-stop/-lock/-random-text/-add-block/-add-device-block/-status/-list-blocks`.
 
 ## Bypasses people report, and the fix
 
@@ -51,7 +51,7 @@
 3. **Trusted time:** a monotonic clock plus the last time persisted plus an NTP/HTTPS `Date` check. If the clock jumps backwards, the block stays on.
 4. The lock covers **every display and every user session** and comes back after kill, sleep or restart. The daemon restarts the lock UI, and as a last resort uses `SACLockScreenImmediate` or a logout.
 5. Websites later and at **network level** (pf/DNS first, extensions only for path-level rules). Don't play catch-up with a browser list.
-6. Honest limit: an admin with `sudo` can always remove a root daemon. For Robin's goal (a hurdle, later a hard block), a fullscreen lock that also hides Terminal is enough. A truly unbypassable setup needs a standard user account or a time-locked admin password.
+6. Honest limit: an admin with `sudo` can always remove a root daemon. For this goal (a hurdle, later a hard block), a fullscreen lock that also hides Terminal is enough. A truly unbypassable setup needs a standard user account or a time-locked admin password.
 
 ## Sources
 

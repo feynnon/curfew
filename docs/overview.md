@@ -2,7 +2,7 @@
 
 > 2026-12-28: v0.1 is built as a native Swift app with a user-level LaunchAgent: slow shutdown from 21:15, lock at 21:45, +5 minutes once, ratchet with a 24 h delay. See README.md. The root daemon below is the next step.
 
-curfew is a lightweight replacement for Cold Turkey Blocker. It has a CLI, it is built for agents, and the first case is Robin's bedtime: the screen locks at 22:00, getting out means typing a long text, and later there may be a hard lock from 22:15.
+curfew is a lightweight replacement for Cold Turkey Blocker. It has a CLI, it is built for agents, and the first case is the author's bedtime: the screen locks at 22:00, getting out means typing a long text, and later there may be a hard lock from 22:15.
 
 ## Architecture
 
@@ -42,7 +42,7 @@ curfew is driven through the CLI and agents (and MCP). The only UI left:
 
 There is no settings window. Blocks, rules, strict mode and history go through `curfew …` or an agent. The look is in `docs/design-system/` (Eclipse).
 
-## Version 1 (Robin's case)
+## Version 1 (the first case)
 
 - One block "Nachtruhe": daily 22:00 to 06:00, the whole screen, every display, every user.
 - Unlock: type 400 random German words (a typo means that word doesn't count, and paste is disabled). That gives 30 minutes free, then the lock returns.
@@ -55,7 +55,7 @@ There is no settings window. Blocks, rules, strict mode and history go through `
 
 Websites (pf/DNS, later browser extensions for paths), apps (kill by bundle id), breaks and allowances, statistics and the 14-night view, "your own words" as the typing text, a settings window, Linux (systemd + a Wayland lock) and Windows (service + secure desktop), signing and notarization, and a Homebrew tap.
 
-## Testing without locking Robin's screen
+## Testing without locking the real screen
 
 1. **Core logic** (schedule, ratchet, typing check, clock jumps): unit tests with a fake clock. That covers most of it, with no UI.
 2. **Daemon and CLI:** integration tests with `--root <tmpdir>` and a user socket. No root needed, and nothing touches the real screen.
