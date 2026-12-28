@@ -4,7 +4,7 @@
     scripts/tokens.py            # writes Sources/App/Tokens.swift
     scripts/tokens.py --check    # for the merge gate: file up to date, contrast, no loose values
 
-The app reads Tokens.swift. The Chrome half (night.css, options.html) names the same colours
+The app reads Tokens.swift. The Chrome half (extension/src) names the same colours
 in CSS; --check makes sure every colour there is one of the tokens.
 """
 import json, pathlib, re, sys
@@ -87,10 +87,11 @@ def check():
             print(f"{'ok' if r >= least else 'NO':3}{r:5.1f}:1  {a} on {b} ({theme['name']}, at least {least})")
             if r < least: bad.append(f"{a} on {b}: {r:.2f}:1, needs {least}:1")
     known = {v.lower() for t in T["color"]["themes"] for v in colours(t["id"]).values()}
-    for f in ("extension/src/night.css", "extension/src/options.html"):
-        for n, line in enumerate((ROOT / f).read_text().splitlines(), 1):
+    for f in ("night.css", "content.css", "youtube.css", "options.html"):
+        for n, line in enumerate((ROOT / "extension/src" / f).read_text().splitlines(), 1):
+            if "/* page */" in line: continue  # takes the colour of the site it stands in
             for h in re.findall(r"#[0-9a-fA-F]{3,8}\b(?=\s*[;,)}\s])", line):
-                if h.lower() not in known: bad.append(f"{f}:{n}: {h} is not a token")
+                if h.lower() not in known: bad.append(f"extension/src/{f}:{n}: {h} is not a token")
     for f in sorted((ROOT / "Sources/App").glob("*.swift")):
         if f == SWIFT: continue
         for n, line in enumerate(f.read_text().splitlines(), 1):

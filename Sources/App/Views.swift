@@ -278,7 +278,7 @@ struct MenuView: View {
         func big(_ s: String) -> Text { Text(s).font(hostGrotesk(.time)).tracking(TextStyle.time.tracking).foregroundColor(Ink.ink) }
         guard let left else { return big(m.phase == .off ? "Aus" : m.nightEnds) }
         return durationParts(left, seconds: false).enumerated().reduce(Text("")) { t, p in
-            Text("\(t)\(big((p.offset > 0 ? " " : "") + p.element.value))\(Text(" " + p.element.unit).font(hostGrotesk(.body)).foregroundColor(Ink.inkMuted))")
+            Text("\(t)\(big(p.element.value))\(Text(" " + p.element.unit + (p.offset == 0 && left >= 3600 ? "  " : "")).font(hostGrotesk(.body)).foregroundColor(Ink.inkMuted))")
         }
     }
     var caption: String {

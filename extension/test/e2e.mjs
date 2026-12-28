@@ -90,7 +90,7 @@ await page.bringToFront();
 await page.mouse.move(300, 300);
 await page.waitForTimeout(1500);
 let s = await status();
-check("budget bar shows on feed", !!s.badge && /^Feed heute: noch \d+ min( \d\d s)? · \d+ Beiträge$/.test(s.badge), s.badge);
+check("budget bar shows on feed", !!s.badge && /^Feed heute: noch (1 h|\d+ min( \d\d s)?) · \d+ Beiträge$/.test(s.badge), s.badge);
 check("feed: right-hand rail (puzzles, suggestions, ads) hidden, left rail stays", await page.evaluate(() =>
   getComputedStyle(document.getElementById("right-rail")).visibility === "hidden" && getComputedStyle(document.getElementById("left-rail")).visibility === "visible"));
 check("budget bar sits directly above the feed list", await page.evaluate(() => document.getElementById("lfl-bar").nextElementSibling?.matches('[data-testid="mainFeed"]')));
@@ -124,7 +124,7 @@ await page.evaluate(() => document.querySelector("main").scrollBy(0, 600)); // m
 await page.waitForTimeout(1300);
 const cardTop2 = await page.evaluate(() => document.getElementById("lfl-lock").getBoundingClientRect().top);
 check("notice stays in view when scrolling continues after the lock", cardTop2 >= 0 && cardTop2 < 400, `top=${cardTop2}`);
-check("light LinkedIn = light card (even if the OS is dark)", await page.evaluate(() => getComputedStyle(document.getElementById("lfl-lock")).backgroundColor) === "rgb(255, 255, 255)");
+check("the lock card is black, also on light LinkedIn", await page.evaluate(() => getComputedStyle(document.getElementById("lfl-lock")).backgroundColor) === "rgb(0, 0, 0)");
 await page.screenshot({ path: path.join(outDir, "2-locked.png") });
 
 // ---- 2. Messaging / Jobs stay usable (SPA navigation) -----------------------------------
@@ -178,7 +178,7 @@ await page.goto("https://www.linkedin.com/feed/");
 await page.mouse.move(310, 310);
 await page.waitForTimeout(1500);
 s = await status();
-check("new day = fresh budget", !s.locked && s.feedVisible && /Feed heute: noch (60:00|59:5\d) Min\. · [345] Beiträge/.test(s.badge || ""), s.badge);
+check("new day = fresh budget", !s.locked && s.feedVisible && /Feed heute: noch 1 h · [345] Beiträge/.test(s.badge || ""), s.badge);
 
 // ---- 6. Time limit (6 seconds) ----------------------------------------------------------
 await setStore({ settings: { maxMinutes: 0.1, maxPosts: 1000 }, state: null });
@@ -240,7 +240,7 @@ const pop = await ctx.newPage();
 await pop.setViewportSize({ width: 340, height: 300 });
 await pop.goto(`chrome-extension://${extId}/options.html`);
 await pop.waitForTimeout(600);
-check("popup shows timer", /^\d+ min( \d\d s)?$/.test((await pop.textContent("#timer")).trim()), await pop.textContent("#timer"));
+check("popup shows timer", /^(1.h|\d+.min( \d\d.s)?)$/.test((await pop.textContent("#timer")).trim()), await pop.textContent("#timer"));
 await pop.screenshot({ path: path.join(outDir, "5-popup-open.png") });
 await pop.click("#toggle");
 await pop.waitForTimeout(600);
@@ -337,7 +337,7 @@ check("self-check: no problem reported on intact pages", JSON.stringify((await g
   const used = (await getStore()).ytState?.usedMs || 0;
   tm = await timer();
   check("YT budget: playing video counts", used >= 4000 && used <= 9000, `${used}ms in 8s`);
-  check("YT budget: timer counts down and is bright while playing", /^Noch 59:5\d$/.test(tm?.text) && !tm.idle, JSON.stringify(tm));
+  check("YT budget: timer is bright while playing", /^Noch 1 h$/.test(tm?.text) && !tm.idle, JSON.stringify(tm));
   check("YT budget: top line shows time used", await yw.evaluate(() => parseFloat(document.querySelector("#yfl-line > span").style.width) > 0));
   await yw.screenshot({ path: path.join(outDir, "9-youtube-timer.png") });
   await yw.evaluate(() => document.getElementById("main-video").pause());
@@ -356,14 +356,14 @@ check("self-check: no problem reported on intact pages", JSON.stringify((await g
   const pop = await ctx.newPage();
   await pop.goto(`chrome-extension://${extId}/options.html`);
   await pop.waitForTimeout(600);
-  check("YT budget: popup shows YouTube time left", /^(1 h|60 min|59 min)$/.test(await pop.textContent("#ytTimer")) && (await pop.textContent("#yt h1")) === "YouTube heute", await pop.textContent("#ytTimer"));
+  check("YT budget: popup shows YouTube time left", /^(1.h|59.min)$/.test(await pop.textContent("#ytTimer")) && (await pop.textContent("#yt h1")) === "YouTube heute", await pop.textContent("#ytTimer"));
   await pop.close();
 
   // Nearly used up: 2 s left.
   await setStore({ settings: { maxMinutes: 60, maxPosts: 500, ytMaxMinutes: 1 }, ytState: { day: await today(), usedMs: 58000 } });
   await yw.goto("https://www.youtube.com/watch?v=2");
   await yw.waitForTimeout(1200);
-  check("YT budget: timer turns red in the last 5 minutes", await yw.evaluate(() => document.getElementById("yfl-timer").classList.contains("yfl-low")));
+  check("YT budget: timer turns white in the last 5 minutes", await yw.evaluate(() => document.getElementById("yfl-timer").classList.contains("yfl-low")));
   await yw.evaluate(() => window.playVideo("#main-video"));
   const blocked = await waitFor(() => yw.evaluate(() => document.documentElement.classList.contains("yfl-blocked")), 10000);
   const b = await yw.evaluate(() => ({

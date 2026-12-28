@@ -5,51 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LinkedIn Feed-Limit</title>
   <style>
-    :root { --bg:#faf9f6; --fg:#1d1d1b; --muted:#6b675f; --line:#e0dcd4; --accent:#1d1d1b; --open:#1d6b4f; --done:#a3332b; }
-    @media (prefers-color-scheme: dark) { :root { --bg:#1b1b19; --fg:#f0ede6; --muted:#a39e94; --line:#3a3833; --accent:#f0ede6; --open:#5fbf96; --done:#e0776e; } }
-    body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; min-width:300px; }
-    main { max-width:340px; padding:18px 20px 16px; }
-    h1 { font-size:13px; font-weight:600; margin:0 0 10px; color:var(--muted); letter-spacing:.02em; }
-    .timer { font-size:40px; font-weight:650; line-height:1.05; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
-    .timer small { font-size:15px; font-weight:500; color:var(--muted); margin-left:4px; }
-    .sub { color:var(--muted); margin:4px 0 14px; font-variant-numeric:tabular-nums; }
-    [data-mode="open"] .timer { color:var(--open); }
-    [data-mode="done"] .timer { color:var(--done); font-size:22px; }
-    [data-mode="paused"] .timer { color:var(--muted); }
-    .toggle { width:100%; padding:9px 14px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:var(--bg); font:inherit; font-weight:600; cursor:pointer; }
-    .toggle.secondary { background:transparent; color:var(--fg); }
-    .toggle[disabled] { opacity:.45; cursor:default; }
-    .yt { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
-    .timer.small { font-size:28px; }
-    .yt[data-mode="open"] .timer { color:var(--open); }
-    .yt[data-mode="done"] .timer { color:var(--done); font-size:20px; }
-    .yt .sub { margin-bottom:0; }
-    details { margin-top:16px; border-top:1px solid var(--line); padding-top:10px; }
-    summary { cursor:pointer; color:var(--muted); font-size:13px; }
-    label { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:10px 0; }
-    input { width:70px; padding:4px 6px; font:inherit; border:1px solid var(--line); border-radius:6px; background:transparent; color:inherit; }
-    .save { margin-top:4px; padding:5px 14px; border-radius:999px; border:1px solid var(--accent); background:transparent; color:var(--fg); font:inherit; cursor:pointer; }
-    .note { color:var(--muted); font-size:12px; margin:10px 0 0; }
-    #msg { font-size:12px; margin-left:8px; }
-    .lang { margin-top:12px; font-size:12px; color:var(--muted); }
-    select { font:inherit; padding:2px 4px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--fg); }
-    #health { margin:0 0 14px; padding:10px 12px; border-radius:8px; background:#fff3d6; color:#5c4100; font-size:12.5px; }
-    #health strong { display:block; margin-bottom:4px; }
-    #health ul { margin:0; padding-left:16px; }
-    .cfw { margin:0 0 14px; padding:9px 12px; border-radius:8px; background:#ecebf3; color:#2b2a33; font-size:12.5px; }
-    .cfw.night { background:#2b2a33; color:#f0ede6; }
-    .cfw ul { margin:4px 0 0; padding-left:16px; }
-    @media (prefers-color-scheme: dark) { .cfw { background:#2b2a33; color:#e6e3f0; } }
-    @media (prefers-color-scheme: dark) { #health { background:#3a2f12; color:#f3dfa6; } }
+    /* The menu's sister (Sources/App/Views.swift, MenuView): black, one ring, rows, one button.
+       Colours are tokens (docs/design-system/tokens.json); there is no light look. */
+    :root { --ground:#000000; --ink:#ededed; --ink-muted:#8a8a8a; --ink-dim:#5a5a5a; --line:#3a3a3a; --hairline:#262626; --track:#2b2b2b; --press:#1a1a1a; color-scheme:dark; }
+    @media (prefers-contrast: more) { :root { --ink:#ffffff; --ink-muted:#b0b0b0; --ink-dim:#8a8a8a; --line:#8a8a8a; --hairline:#8a8a8a; --track:#5a5a5a; --press:#262626; } }
+    html { background:var(--ground); }
+    body { margin:0; color:var(--ink); font:400 15px/22px "Host Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    main { box-sizing:border-box; width:320px; max-width:100%; margin:0 auto; padding:24px; }
+    h1 { margin:0; font:inherit; }
+    small, .sub, .note, summary, #cfw, #health, #msg { color:var(--ink-muted); font-size:13px; line-height:18px; }
+    .dial { position:relative; display:grid; place-items:center; width:232px; height:232px; margin:0 auto; text-align:center; }
+    .dial svg { position:absolute; inset:0; transform:rotate(-90deg); fill:none; overflow:visible; }
+    .dial circle { stroke:var(--track); stroke-width:1.5; }
+    .dial circle + circle { stroke:var(--ink); stroke-width:3; stroke-linecap:round; transition:stroke-dasharray .2s ease-out; }
+    .dial > div { width:168px; }
+    .dial h1 { color:var(--ink-muted); font-size:13px; line-height:18px; }
+    .timer { font-weight:300; font-size:40px; line-height:44px; letter-spacing:-.02em; }
+    .timer small { font-weight:400; font-size:15px; letter-spacing:0; }
+    [data-mode="done"] .dial .timer { font-size:20px; line-height:28px; font-weight:400; letter-spacing:0; margin:4px 0; }
+    .sub { margin:0; }
+    button, select, input { font:inherit; color:inherit; }
+    button { box-sizing:border-box; min-height:36px; padding:6px 16px; border-radius:999px; border:1px solid var(--line); background:var(--ground); cursor:pointer; }
+    button:hover { background:var(--press); }
+    button:active { opacity:.7; }
+    .toggle { width:100%; margin-top:24px; }
+    .toggle:not(.secondary) { background:var(--ink); border-color:var(--ink); color:var(--ground); }
+    .toggle[disabled] { border-color:var(--hairline); background:var(--ground); color:var(--ink-muted); cursor:default; }
+    :focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+    .yt { display:grid; grid-template-columns:1fr auto; column-gap:12px; margin-top:24px; padding-top:12px; border-top:1px solid var(--hairline); }
+    .yt .timer { color:var(--ink-muted); font:inherit; letter-spacing:0; }
+    .yt .timer small { font:inherit; }
+    select { padding-right:8px; }
+    .yt[data-mode="done"] { grid-template-columns:1fr; }
+    .yt .sub { grid-column:1 / -1; }
+    details { margin-top:12px; padding-top:12px; border-top:1px solid var(--hairline); }
+    summary { cursor:pointer; }
+    label { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:12px 0; }
+    input, select { box-sizing:border-box; min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--ground); }
+    input { width:80px; }
+    #msg:not(:empty) { display:block; margin-top:8px; }
+    .note { margin:12px 0 0; }
+    #health, #cfw { margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--hairline); }
+    #health strong { display:block; color:var(--ink); font-weight:400; }
+    #cfw, .sub { white-space:pre-line; text-wrap:balance; }
+    #cfw.night #cfwText { color:var(--ink); }
+    ul { margin:4px 0 0; padding:0; list-style:none; }
+    li + li { margin-top:4px; }
+    @media (prefers-reduced-motion: reduce) { .dial circle { transition:none !important; } }
   </style>
 </head>
 <body>
 <main id="root" data-mode="open">
   <div id="health" hidden><strong data-i18n="popHealth">Eine Seite hat sich geändert</strong><ul id="healthList"></ul></div>
   <div id="cfw" class="cfw" hidden><span id="cfwText"></span><ul id="cfwPending"></ul></div>
-  <h1 data-i18n="popHeading">LinkedIn-Feed heute</h1>
-  <div class="timer" id="timer">…</div>
-  <p class="sub" id="sub"></p>
+  <div class="dial">
+    <svg viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="114.5" pathLength="100"/><circle id="arc" cx="116" cy="116" r="114.5" pathLength="100" stroke-dasharray="0 200"/></svg>
+    <div>
+      <h1 data-i18n="popHeading">LinkedIn-Feed heute</h1>
+      <div class="timer" id="timer">…</div>
+      <p class="sub" id="sub"></p>
+    </div>
+  </div>
   <button type="button" class="toggle" id="toggle">Feed jetzt sperren</button>
   <section class="yt" id="yt" data-mode="open">
     <h1 data-i18n="popYtHeading">YouTube heute</h1>
@@ -62,7 +78,7 @@
       <label><span data-i18n="popMinutes">Minuten pro Tag</span> <input id="maxMinutes" type="number" min="1" max="240" required></label>
       <label><span data-i18n="popPosts">Beiträge pro Tag</span> <input id="maxPosts" type="number" min="1" max="500" required></label>
       <label><span data-i18n="popYtMinutes">YouTube-Minuten pro Tag</span> <input id="ytMaxMinutes" type="number" min="1" max="600" required></label>
-      <button type="submit" class="save" data-i18n="popSave">Speichern</button><span id="msg"></span>
+      <button type="submit" class="save" data-i18n="popSave">Speichern</button><span id="msg" role="status"></span>
     </form>
     <p class="note" id="note" data-i18n="popNote"></p>
     <label class="lang"><span>Sprache · Language</span>
@@ -70,6 +86,7 @@
     </label>
   </details>
 </main>
+<script src="font.js"></script>
 <script src="i18n.js"></script>
 <script src="shared.js"></script>
 <script src="options.js"></script>

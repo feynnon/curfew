@@ -6,6 +6,8 @@ function staticTexts() {
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = LFL.t(el.dataset.i18n);
   document.title = LFL.t("popTitle");
 }
+// "4 min 05 s": numbers large, units small, as in the app's menu.
+const duration = (ms) => LFL.parts(ms).flatMap(([n, unit], i, all) => [String(n), Object.assign(document.createElement("small"), { textContent: " " + unit + (i < all.length - 1 ? " " : "") })]);
 let current = { mode: "open" };
 let connected = false;
 
@@ -17,7 +19,7 @@ async function load() {
   const night = LFL.nightActive(data.curfew?.night);
   $("cfw").hidden = !connected && !night;
   $("cfw").classList.toggle("night", night);
-  $("cfwText").textContent = night ? LFL.t("popCurfewNight", data.curfew.night.until_hm || "") : LFL.t("popCurfew", data.curfew?.nachtruhe || "");
+  $("cfwText").textContent = night ? LFL.t("popCurfewNight", data.curfew.night.until_hm || "").replace("LinkedIn-Feed", "LinkedIn\u2060-\u2060Feed") : LFL.t("popCurfew", (data.curfew?.nachtruhe || "").replace("-", "\u2060–\u2060")).replace(" · ", "\n");
   $("cfwPending").replaceChildren(
     ...(connected ? data.curfew.pending || [] : []).map((p) =>
       Object.assign(document.createElement("li"), {
@@ -42,11 +44,14 @@ async function load() {
     $("ytTimer").textContent = LFL.t("popYtDone");
     $("ytSub").textContent = LFL.t("popYtBack");
   } else {
-    $("ytTimer").replaceChildren(LFL.fmt(y.leftMs), Object.assign(document.createElement("small"), { textContent: LFL.t("popMin") }));
+    $("ytTimer").replaceChildren(...duration(y.leftMs));
     $("ytSub").textContent = LFL.t("popYtSub");
   }
   const s = (current = LFL.summary(data));
   $("root").dataset.mode = s.mode;
+  // The arc: how much of the budget is used, by minutes or posts, whichever is closer to its end.
+  const used = Math.max(1 - s.leftMs / (s.limits.maxMinutes * 60000), 1 - s.leftPosts / s.limits.maxPosts);
+  $("arc").setAttribute("stroke-dasharray", `${(100 * Math.min(1, Math.max(0, used))).toFixed(1)} 200`);
   const toggle = $("toggle");
   if (s.mode === "done") {
     $("timer").textContent = LFL.t("popUsedUp");
@@ -55,9 +60,8 @@ async function load() {
     toggle.disabled = true;
     toggle.className = "toggle secondary";
   } else {
-    $("timer").innerHTML = "";
-    $("timer").append(LFL.fmt(s.leftMs), Object.assign(document.createElement("small"), { textContent: LFL.t("popMin") }));
-    $("sub").textContent = LFL.t("popPostsLeft", s.leftPosts) + (s.mode === "paused" ? LFL.t("popLockedSuffix") : "");
+    $("timer").replaceChildren(...duration(s.leftMs));
+    $("sub").textContent = LFL.t("popPostsLeft", s.leftPosts) + (s.mode === "paused" ? LFL.t("popLockedSuffix").replace(" · ", "\n") : "");
     toggle.disabled = false;
     toggle.textContent = s.mode === "paused" ? LFL.t("unlock") : LFL.t("popLockNow");
     toggle.className = s.mode === "paused" ? "toggle" : "toggle secondary";

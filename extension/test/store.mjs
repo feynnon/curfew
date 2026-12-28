@@ -44,7 +44,7 @@ await page.mouse.move(300, 300);
 await page.waitForTimeout(1500);
 check("store install: name and description in English", (await sw.evaluate(() => chrome.i18n.getMessage("extName"))) === "Feed Limit (LinkedIn + YouTube)");
 const barText = await page.textContent("#lfl-bar .lfl-text");
-check("English: budget bar", /^Feed today: \d+ min · \d+ posts left$/.test(barText) && (await page.textContent("#lfl-bar .lfl-pause")) === "Lock feed", barText);
+check("English: budget bar", /^Feed today: (1 h|\d+ min) · \d+ posts left$/.test(barText) && (await page.textContent("#lfl-bar .lfl-pause")) === "Lock feed", barText);
 for (let i = 0; i < 12; i++) {
   if (await page.evaluate(() => document.documentElement.classList.contains("lfl-locked"))) break;
   await page.mouse.move(300 + i, 400);

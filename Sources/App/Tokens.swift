@@ -76,11 +76,11 @@ enum Measure {
     static let strokeHair: CGFloat = 1
     /// Pill, rows of the Chrome popup.
     static let ringPill: CGFloat = 22
-    /// While typing, and in the Chrome notice.
+    /// While typing.
     static let ringTyping: CGFloat = 96
     /// The dial in the menu.
     static let ringMenu: CGFloat = 232
-    /// Around “Gute Nacht.”, at most half the screen's height.
+    /// Around “Gute Nacht.” and the notice in Chrome, at most half the screen's height.
     static let ringLock: CGFloat = 460
     /// Now, on the dial.
     static let dot: CGFloat = 10

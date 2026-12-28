@@ -5,6 +5,7 @@ html.cfw-nightmode body {
   overflow: hidden !important;
   background: #000000 !important;
 }
+html.cfw-nightmode #yfl-line,
 html.cfw-nightmode body > :not(#cfw-night) {
   display: none !important;
 }
