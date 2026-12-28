@@ -2,6 +2,14 @@
 
 Canvas: https://claude.ai/artifact/Jo8P3iUDzvQyhkBiL3PLKh
 
+## Round 3 (2026-12-25, minimal)
+Robin: from round 2 he only liked the rough idea of the lock screen (calm, one statement, the unlock quietly at the edge). The rest of the style didn't appeal, and there was too much italic in Lullaby. He is a minimalist at heart and wants it "more unusual, NEWER".
+Rules: no italics, no cards or glass, one typeface per direction, the unlock is keyboard-first ("just start typing", no field).
+- **Eclipse** (recommended): pure black, a single 1 px ring (night progress, then word progress). Words to type appear one at a time in the middle. Host Grotesk.
+- **Rotlicht**: at night the screen shows only red light (easy on the eyes and on melatonin). During the day the app is plain black and white. The CLI sits in the shell prompt. Familjen Grotesk.
+- **Horizont**: one horizontal line from 22:00 to 06:00 with a dot for "now". The words run along the line. Each block in the app is a 24 h line. Schibsted Grotesk.
+- **Farbfeld**: one flat colour field per block that gets darker as the night goes on. Typing brings light back. Onest.
+
 ## Round 2 (2026-12-25, "fresher, more 2028")
 References: Apple Liquid Glass gallery (https://developer.apple.com/design/new-design-gallery-2026), the new Raycast for Liquid Glass (https://www.raycast.com/blog/the-new-raycast), Opal (ADA finalist 2025, https://opalapp.com/blog/apple-design-award-finalist), type-first layouts, hardware aesthetics.
 
