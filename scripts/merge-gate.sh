@@ -23,6 +23,7 @@ run "everything is committed" clean
 run "main is in the branch" main_is_in
 run "nothing private, in any commit" scripts/privacy-check.sh "$base"
 run "commit authors" authors
+run "colours, type and contrast" scripts/tokens.py --check
 run "build and tests" scripts/build.sh
 if [[ -e extension/node_modules ]]; then run "Chrome extension" extension
 else run "Chrome extension" bash -c 'echo "no extension/node_modules: cd extension && npm install"; exit 1'; fi

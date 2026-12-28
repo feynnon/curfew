@@ -7,7 +7,7 @@ let agents work at night and want to be sent to bed themselves.
 - [ ] Name: checked against apps, packages and domains
 - [ ] Logo: app icon, small sizes, menu-bar mark, extension icon
 - [ ] Design polish of pill, menu, lock screen, typing, Chrome notice
-- [ ] Design guide in `docs/design.md`
+- [x] Design guide in `docs/design.md`
 
 ## 2. Ready for strangers
 - [ ] English next to German, chosen by the system

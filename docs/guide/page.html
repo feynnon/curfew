@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>curfew Design Guide</title>
+<style>
+@font-face { font-family: "Host Grotesk"; font-weight: 300 500; src: url({{FONT}}) format("woff2"); }
+{{TOKENS}}
+:root { color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 32px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 17px/27px "Host Grotesk", ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+h2 { font-weight: 300; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; }
+h3 { margin: 56px 0 8px; font-weight: 400; font-size: 20px; line-height: 28px; }
+p { max-width: 62ch; color: var(--ink-muted); text-wrap: pretty; }
+p b, li b, td b { font-weight: 400; color: var(--ink); }
+a { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 4px; }
+a:hover { text-decoration-color: var(--ink); }
+code { font: .86em/1 "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); white-space: nowrap; }
+img { display: block; max-width: 100%; height: auto; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+svg.ring { display: block; overflow: visible; fill: none; }
+.ring .t { stroke: var(--track); stroke-width: var(--track-w, 1.5); }
+.ring .a { stroke: var(--ink); stroke-width: var(--arc-w, 3); stroke-linecap: round; }
+.ring .dot { fill: var(--ink); }
+
+/* The page is an evening: the ring around the title goes to the corner and counts how much of it is read. */
+.hero { min-height: 100svh; display: grid; place-items: center; padding: 24px; text-align: center; }
+.hero .dial { position: relative; width: min(460px, 86vw); aspect-ratio: 1; display: grid; place-items: center; }
+.hero .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero h1 { font-weight: 300; font-size: clamp(44px, 12vw, 64px); line-height: 68px; letter-spacing: -.02em; }
+.hero p { font-size: 20px; line-height: 28px; margin: 8px auto 0; }
+.hero p + p { font-size: 15px; line-height: 22px; }
+
+.page { max-width: 1200px; margin: 0 auto; padding: 0 24px 160px; display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 0 72px; }
+nav { position: sticky; top: 0; align-self: start; padding: 64px 0 24px; display: flex; flex-direction: column; font-size: 15px; line-height: 22px; }
+nav svg { width: 48px; height: 48px; margin-bottom: 24px; }
+nav a { color: var(--ink-muted); text-decoration: none; padding: 5px 0; }
+nav a:hover, nav a[aria-current] { color: var(--ink); }
+section { padding-top: 144px; }
+section:first-of-type { padding-top: 64px; }
+section > h2 + p { margin-top: 24px; font-size: 20px; line-height: 30px; }
+section > p + p { margin-top: 12px; }
+@media (max-width: 860px) {
+  .page { display: block; } nav, .aside { display: none; } section { padding-top: 112px; }
+}
+
+/* yes and no: what is right is lit, what is wrong is crossed out by its caption, not by a colour */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+.wide { margin-top: 40px; }
+.stage { min-height: 176px; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 1px solid var(--hairline); border-radius: var(--radius-window); overflow: hidden; text-align: center; }
+.stage.left { align-items: stretch; text-align: left; }
+.stage.bare { padding: 0; }
+.stage.bare img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.menus.framed img { border-radius: var(--radius-window); box-shadow: 0 0 0 1px var(--hairline); }
+.stage.light { background: #fff; color: #111; }
+.pair figure { display: flex; flex-direction: column; } .pair .stage { flex: 1; }
+figcaption { display: flex; gap: 12px; min-height: 44px; margin-top: 12px; font-size: 15px; line-height: 22px; color: var(--ink-muted); }
+figcaption svg { flex: none; width: 16px; height: 16px; margin-top: 3px; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.no figcaption svg { stroke: var(--ink-muted); }
+@media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+
+.rules { list-style: none; margin: 48px 0 0; padding: 0; }
+.rules li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 40px; padding: 24px 0; border-top: 1px solid var(--hairline); color: var(--ink-muted); }
+.rules b { font-size: 24px; line-height: 32px; font-weight: 300; letter-spacing: -.01em; }
+@media (max-width: 700px) { .rules li { grid-template-columns: 1fr; } }
+
+.scroll { overflow-x: auto; margin-top: 32px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-top: 1px solid var(--hairline); color: var(--ink-muted); }
+th { font-weight: 400; border: 0; font-size: 13px; }
+td:first-child { color: var(--ink); white-space: nowrap; }
+td.n { white-space: nowrap; }
+@media (max-width: 700px) { .hex { display: none; } td, th { padding-right: 12px; } .stage.bare img { aspect-ratio: 1; } }
+.sw { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; margin-right: 12px; }
+
+/* curfew's parts, drawn with the same tokens as in the app */
+.display { font-weight: 300; font-size: 64px; line-height: 68px; letter-spacing: -.02em; }
+.time { font-weight: 300; font-size: 40px; line-height: 44px; letter-spacing: -.02em; }
+.time small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
+.body { font-size: 15px; line-height: 22px; color: var(--ink); } .cap { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.pill { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--ground); text-align: left; white-space: nowrap; }
+.pill svg { width: 22px; height: 22px; --arc-w: 2.5; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: 400 15px/22px "Host Grotesk", sans-serif; }
+button.btn { cursor: pointer; } button.btn:hover { background: var(--press); }
+.btn.fill { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.row { display: flex; justify-content: space-between; gap: 24px; width: 100%; max-width: 272px; margin: 0 auto; }
+.row span:last-child { color: var(--ink-muted); }
+.typing { display: flex; align-items: baseline; justify-content: center; gap: 32px; font-weight: 300; letter-spacing: -.03em; font-size: clamp(48px, 9vw, 104px); line-height: 1.08; color: var(--ink-muted); }
+.typing i { font-style: normal; color: var(--ink); }
+.typing.miss i { color: var(--ink-muted); }
+
+.sizes { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-around; }
+.sizes div { display: grid; justify-items: center; gap: 16px; }
+.menus { display: grid; grid-template-columns: repeat(3, minmax(0, 320px)); gap: 24px; justify-content: space-between; align-items: start; }
+@media (max-width: 700px) { .menus { grid-template-columns: 1fr; } }
+.space { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-top: 32px; }
+.space div { display: grid; gap: 8px; justify-items: center; } .space i { display: block; background: var(--ink); height: 28px; }
+
+.moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 24px; margin-top: 40px; }
+.moves .stage { min-height: 200px; }
+.moves figcaption { min-height: 66px; }
+.moves figure { display: flex; flex-direction: column; } .moves .stage { flex: 1; } .moves .btn { align-self: flex-start; margin-top: 12px; }
+.act { animation-fill-mode: both; }
+.go .act.arrive { animation: arrive var(--motion-arrive) ease-out; }
+.go .act.shake { animation: shake var(--motion-shake) linear; }
+.go .act.night { animation: night var(--motion-night) ease-out; }
+@keyframes arrive { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes shake { 12% { transform: translateX(8px); } 37% { transform: translateX(-8px); } 62% { transform: translateX(8px); } 87% { transform: translateX(-8px); } }
+@keyframes night { from { opacity: 0; } }
+.ring .a { transition: stroke-dasharray var(--motion-quick) ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  .go .act.arrive { animation-name: night; } .go .act.shake { animation: none; } .ring .a { transition: none; }
+}
+footer { padding-top: 144px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="dial">
+    <svg class="ring" viewBox="0 0 460 460" aria-hidden="true"><circle class="t" cx="230" cy="230" r="228.5"/><circle class="a" cx="230" cy="230" r="228.5" pathLength="100" stroke-dasharray="5 200" transform="rotate(-90 230 230)"/></svg>
+    <div>
+      <h1>Eclipse.</h1>
+      <p>So sieht curfew aus</p>
+      <p>Schwarz, ein Ring, wenige Worte.</p>
+    </div>
+  </div>
+</header>
+
+<div class="page">
+<nav aria-label="Inhalt">
+  <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="22"/><circle class="a" id="read" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="0 200" transform="rotate(-90 24 24)"/></svg>
+  <a href="#charakter">Charakter</a><a href="#farbe">Farbe</a><a href="#schrift">Schrift</a><a href="#zeiten">Zeiten</a><a href="#abstand">Abstand</a><a href="#ring">Der Ring</a><a href="#pille">Pille</a><a href="#menue">Menü</a><a href="#sperre">Sperrbildschirm</a><a href="#tippen">Tippen</a><a href="#bewegung">Bewegung</a><a href="#sprache">Sprache</a><a href="#chrome">Chrome</a><a href="#bauen">Bauen und prüfen</a>
+</nav>
+<main>
+
+<section id="charakter">
+  <h2>curfew beendet den Tag und geht aus dem Weg.</h2>
+  <p>Ein guter Bildschirm in der Nacht ist einer, den man nicht ansehen will.</p>
+  <ul class="rules">
+    <li><b>Weglassen, was wegkann.</b> Ein Grund, ein Ring, eine Schrift, ein gefüllter Knopf. Wer etwas hinzufügt, erklärt, wozu.</li>
+    <li><b>Sagen, was ist.</b> Was gilt gerade, bis wann, was kommt danach. Kein Lob, kein Vorwurf, kein Witz.</li>
+    <li><b>Bei der Wahrheit bleiben.</b> Der Weg nach draußen ist nicht versteckt und wird nicht beworben. Einen Knopf, der nichts tut, gibt es nicht.</li>
+  </ul>
+</section>
+
+<section id="farbe">
+  <h2>Schwarz ist das Material.</h2>
+  <p>Es gibt keinen zweiten Grund und keinen Farbton. Ob etwas frei oder gesperrt ist, sagen Worte und der Ring.</p>
+  <div class="scroll"><table>{{COLOURS}}</table></div>
+  <p class="cap" style="margin-top:12px">Kontrast auf Schwarz: normal, und mit „Kontrast erhöhen“ in macOS oder Chrome. Alles, was man lesen soll, hat mindestens 4,5&nbsp;:&nbsp;1.</p>
+  <div class="pair">
+    <figure class="yes"><div class="stage"><span class="cap">Zum vorzeitigen Entsperren einfach lostippen</span></div><figcaption>{{YES}}<span>Ein Hinweis ist leise, aber lesbar: <code>ink-muted</code>, 6&nbsp;:&nbsp;1.</span></figcaption></figure>
+    <figure class="no"><div class="stage"><span class="cap" style="color:var(--ink-dim)">Zum vorzeitigen Entsperren einfach lostippen</span></div><figcaption>{{NO}}<span><code>ink-dim</code> für einen Satz: 3&nbsp;:&nbsp;1. Das Grau ist für das schon getippte Wort und gesperrte Knöpfe.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="schrift">
+  <h2>Eine Schrift, groß und leicht.</h2>
+  <p>Host Grotesk, auch in Chrome. Ab 36 in Light, darunter Regular. Nicht kursiv, nicht fett, keine Großbuchstaben zur Betonung.</p>
+  <div class="scroll"><table>{{TYPE}}</table></div>
+  <div class="pair">
+    <figure class="yes"><div class="stage"><span class="time">7<small> h &nbsp;</small>42<small> min</small></span><span class="cap">bis zur Nachtruhe</span></div><figcaption>{{YES}}<span>Die Zahl groß, die Einheit klein und grau.</span></figcaption></figure>
+    <figure class="no"><div class="stage"><b style="font:700 34px/44px Georgia,serif">7H 42MIN</b><i class="cap">BIS ZUR NACHTRUHE</i></div><figcaption>{{NO}}<span>Zweite Schrift, fett, kursiv, Großbuchstaben.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="zeiten">
+  <h2>Ein Doppelpunkt heißt Uhrzeit. Immer.</h2>
+  <p>Eine Dauer hat Einheiten. Sekunden gibt es nur in den letzten fünf Minuten und nie in der Menüleiste. Gerundet wird nach oben, damit nirgends null steht, solange noch Zeit ist.</p>
+  <div class="pair">
+    <figure class="yes"><div class="stage"><span class="body">Nachtruhe in 28 min</span><span class="body">Nachtruhe in 3 min 17 s</span><span class="body">Nachtruhe bis 06:00</span></div><figcaption>{{YES}}<span>Dauer und Uhrzeit sind nicht zu verwechseln.</span></figcaption></figure>
+    <figure class="no"><div class="stage"><span class="body">Nachtruhe in 28:00</span><span class="body">3:18 bis zur Nachtruhe</span><span class="body">7:42 bis zur Nachtruhe</span></div><figcaption>{{NO}}<span>Minuten, Stunden oder Uhrzeit? So stand es bis Dezember 2026 in der App.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="abstand">
+  <h2>Ein Bildschirm atmet, ein Knopf ist eng.</h2>
+  <p>Abstände gehen in Schritten von 4. Ecken sind rund oder, beim Menü, 22. Rang entsteht durch Größe und Grau, nicht durch Kästen.</p>
+  <div class="space">{{SPACE}}</div>
+  <div class="pair">
+    <figure class="yes"><div class="stage left"><div class="row body"><span>Nachtruhe</span><span>21:45–06:00</span></div><div class="row body"><span>Entsperren</span><span>400 Wörter</span></div><div class="row body"><span>Erinnerung</span><span>30 min vorher</span></div></div><figcaption>{{YES}}<span>Drei Zeilen, 12 Abstand, sonst nichts.</span></figcaption></figure>
+    <figure class="no"><div class="stage left" style="gap:8px"><div class="row body" style="background:#1c1c1c;padding:12px;border-radius:10px"><span>Nachtruhe</span><span>21:45–06:00</span></div><div class="row body" style="background:#1c1c1c;padding:12px;border-radius:10px"><span>Entsperren</span><span>400 Wörter</span></div></div><figcaption>{{NO}}<span>Karten. Ein zweiter Grund macht aus drei Zeilen drei Dinge.</span></figcaption></figure>
+  </div>
+  <h3>Platz für andere Sprachen</h3>
+  <p>Ein Drittel mehr oder weniger Text darf nichts sprengen: Die Pille wächst, die Knöpfe im Menü rutschen untereinander, die Überschrift der Sperre wird kleiner und bleibt im Ring.</p>
+</section>
+
+<section id="ring">
+  <h2>Der Ring sagt, wie viel davon vorbei ist.</h2>
+  <p>Er füllt sich im Uhrzeigersinn, von oben. Er ist das einzige Motiv und nie Schmuck.<span class="aside"> Der Ring links oben zählt gerade, wie viel dieser Seite du gelesen hast.</span></p>
+  <div class="stage wide"><div class="sizes">
+    <div>{{RING 22 40 2.5}}<span class="body">Pille</span><span class="cap">Zeit bis zur Sperre · 22</span></div>
+    <div>{{RING 96 32}}<span class="body">Beim Tippen</span><span class="cap">Wörter · 96</span></div>
+    <div>{{RING 200 62}}<span class="body">Sperre und Chrome</span><span class="cap">die Nacht · 460</span></div>
+    <div>{{DIAL}}<span class="body">Menü</span><span class="cap">24 Stunden, Punkt für jetzt · 232</span></div>
+  </div></div>
+  <div class="pair">
+    <figure class="yes"><div class="stage">{{RING 96 62}}</div><figcaption>{{YES}}<span>Spur 1,5, Bogen 3, runde Enden. Ein Ring pro Bildschirm.</span></figcaption></figure>
+    <figure class="no"><div class="stage"><svg class="ring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle class="t" cx="48" cy="48" r="46"/><circle class="a" cx="48" cy="48" r="46" pathLength="100" stroke-dasharray="62 200" transform="rotate(-90 48 48)"/><circle class="t" cx="48" cy="48" r="32"/><circle class="a" cx="48" cy="48" r="32" pathLength="100" stroke-dasharray="30 200" transform="rotate(-90 48 48)"/><circle class="dot" cx="16.500" cy="81.500" r="6"/></svg></div><figcaption>{{NO}}<span>Ringe ineinander, und ein Punkt auf einem Ring, der Fortschritt zeigt. Der Punkt heißt „jetzt“ und gehört nur aufs Zifferblatt.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="pille">
+  <h2>Die Pille erinnert. Sie steht nicht im Weg.</h2>
+  <p>Oben rechts, zwei Zeilen: was wann passiert, dann eine kurze Bemerkung. Höchstens ein Knopf, und nur, wenn er etwas tut. Das × blendet sie bis zur nächsten Erinnerung aus.</p>
+  <div class="stage wide">
+    <img src="{{IMG pill-30}}" width="356" height="76" alt="Pille: Nachtruhe in 29 min. Zeit, langsam abzuschließen">
+    <img src="{{IMG pill-5}}" width="442" height="76" alt="Pille: Nachtruhe in 3 min 17 s. Einmal pro Abend verlängerbar. Knopf: +5 Minuten">
+    <img src="{{IMG pill-grace}}" width="356" height="76" alt="Pille: Gesperrt wird in 1 min 35 s. Nachtruhe bis 06:00">
+  </div>
+  <p class="cap" style="margin-top:12px">Aus der App: 30 Minuten vorher, die letzten fünf Minuten, und nach einer Anmeldung mitten in der Nacht.</p>
+</section>
+
+<section id="menue">
+  <h2>Das Menü zeigt und sperrt. Mehr nicht.</h2>
+  <p>Oben die Zeit, die bleibt. Darunter bis zu drei Zeilen und Änderungen, die noch warten, mit ihrem Datum. Gefüllt ist der Knopf, den man gerade eher braucht. Eingestellt wird mit <code>curfew set</code> oder über einen Agent.</p>
+  <div class="menus wide">
+    <img src="{{IMG menu-free}}" width="320" height="497" alt="Menü am Nachmittag: 7 h 42 min bis zur Nachtruhe, Knopf Jetzt sperren">
+    <img src="{{IMG menu-countdown}}" width="320" height="497" alt="Menü in den letzten fünf Minuten: +5 Minuten und Jetzt sperren">
+    <img src="{{IMG menu-pending}}" width="320" height="574" alt="Menü mit zwei wartenden Änderungen: Beginn 22:30 und YouTube 90 min, ab Di. 14:01">
+  </div>
+  <div class="pair">
+    <figure class="yes"><div class="stage left"><div class="row body"><span>Beginn 22:30</span><span>ab Di. 14:01</span></div></div><figcaption>{{YES}}<span>Lockern gilt erst nach 24 Stunden. Das Menü sagt, ab wann.</span></figcaption></figure>
+    <figure class="no"><div class="stage left"><div class="row body" style="align-items:center"><span>Nachtruhe</span><span aria-hidden="true" style="width:42px;height:24px;border-radius:12px;background:#34c759;display:flex;justify-content:flex-end;padding:2px"><i style="width:20px;height:20px;border-radius:50%;background:#fff"></i></span></div></div><figcaption>{{NO}}<span>Ein Schalter verspricht, dass Umlegen sofort wirkt. Das tut es hier absichtlich nicht.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="sperre">
+  <h2>Der Sperrbildschirm ist das Gesicht der App.</h2>
+  <p>Drei Zeilen im Ring, unten in einem Satz der Weg nach draußen. Keine Uhr, kein Knopf, kein Mauszeiger.</p>
+  <div class="stage bare wide"><img src="{{IMG lock-0300}}" width="1920" height="1080" alt="Sperrbildschirm um drei Uhr: Gute Nacht. Nachtruhe bis 06:00. Deine Agents arbeiten weiter. Der Ring ist zu knapp zwei Dritteln gefüllt."></div>
+  <p class="cap" style="margin-top:12px">Um 03:00. Der Ring füllt sich über die ganze Nacht.</p>
+  <h3>Die Zeit ist das Ende der Nacht</h3>
+  <p>Wird der Bildschirm früher frei, damit Agents ihn nutzen können, steht das nicht auf der Sperre. „Nachtruhe bis 06:00“ stimmt trotzdem und lädt niemanden ein, um halb zwölf wiederzukommen.</p>
+  <div class="pair">
+    <figure class="yes"><div class="stage"><span class="cap">Zum vorzeitigen Entsperren einfach lostippen</span></div><figcaption>{{YES}}<span>Ein Satz, der stimmt, am Rand.</span></figcaption></figure>
+    <figure class="no"><div class="stage"><span class="body">Willst du wirklich schon aufgeben?</span><span style="display:flex;gap:12px"><span class="btn fill">Weiterschlafen</span><span class="btn">Trotzdem</span></span></div><figcaption>{{NO}}<span>Eine Frage, ein Vorwurf und zwei Knöpfe.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="tippen">
+  <h2>Ein Wort nach dem anderen.</h2>
+  <p>Getipptes ist weiß, der Rest grau. Links das Wort davor, rechts das nächste. Der Ring zählt mit, die Zahl steht darunter. Lang soll es sein, nicht schwer: kurze, vertraute Wörter, alles klein.</p>
+  <div class="stage bare wide"><img src="{{IMG typing}}" width="1920" height="1080" alt="Beim Tippen: ein großes Wort in der Mitte, die ersten Buchstaben weiß, darüber der kleine Ring, darunter der Zähler"></div>
+  <h3>Falsche Taste</h3>
+  <p>Das Wort wird grau und wackelt einmal. Kein Ton, kein Rot, nichts geht verloren.</p>
+</section>
+
+<section id="bewegung">
+  <h2>Dinge blenden. Nur der Ring und ein falsches Wort bewegen sich.</h2>
+  <p>Ist in macOS „Bewegung reduzieren“ an, ändert nichts mehr Ort oder Größe. Nichts läuft in Schleife, federt oder pulsiert.</p>
+  <div class="moves">
+    <figure><div class="stage"><div class="pill act arrive">{{RING 22 40 2.5}}<span><span class="body" style="display:block">Nachtruhe in 10 min</span><span class="cap">Zeit, langsam abzuschließen</span></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Pille kommt an: 400 ms, 8 von oben.</span></figcaption></figure>
+    <figure><div class="stage"><div class="typing act shake miss" style="font-size:56px"><span>mus<i>chel</i></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Falsche Taste: 300 ms, 8 zu jeder Seite.</span></figcaption></figure>
+    <figure><div class="stage bare" style="background:linear-gradient(160deg,#37474f,#1c1410)"><div class="act night" style="align-self:stretch;flex:1;display:grid;place-content:center;background:#000;min-height:200px"><span class="time">Gute Nacht.</span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Sperre schließt: 1,5 s, von abgedunkelt zu Schwarz und nie zwischendurch heller.</span></figcaption></figure>
+  </div>
+</section>
+
+<section id="sprache">
+  <h2>Wie für tausend Fremde.</h2>
+  <p>Ruhig, allgemein, kurz. Ein Satz sagt, was gilt oder was als Nächstes passiert. Ohne Ausrufezeichen, Emoji, „leider“, „bitte“ und „du musst“.</p>
+  <div class="scroll"><table>
+    <tr><th>So</th><th>So nicht</th></tr>
+    <tr><td>Für heute aufgebraucht</td><td>Limit erreicht!!</td></tr>
+    <tr><td>Gleich ist Schluss</td><td>Leg endlich das Handy weg</td></tr>
+    <tr><td>Beginn 22:30, ab Di. 14:01</td><td>Änderung erfolgreich gespeichert</td></tr>
+    <tr><td>Der Bildschirm ist frei für Agents.</td><td>Willkommen zurück, Nachteule 🦉</td></tr>
+  </table></div>
+  <h3>Feste Wörter</h3>
+  <div class="scroll"><table>
+    <tr><td>Nachtruhe</td><td>die Zeit von Beginn bis Ende</td></tr>
+    <tr><td>gesperrt, Sperre</td><td>der schwarze Bildschirm</td></tr>
+    <tr><td>vorzeitig entsperren</td><td>die Wörter abtippen</td></tr>
+    <tr><td>verschärfen, lockern</td><td>strenger gilt sofort, lockerer nach 24 Stunden</td></tr>
+  </table></div>
+</section>
+
+<section id="chrome">
+  <h2>In Chrome bleibt curfew curfew.</h2>
+  <p>Was curfew in eine Webseite setzt, ist ein Stück curfew: schwarz, dieselbe Schrift, dieselben Worte, auch auf einer weißen Seite. Es ahmt die Seite nicht nach.</p>
+  <div class="stage bare wide"><img src="{{IMG chrome-night}}" width="1600" height="1000" alt="YouTube in der Nacht: Nachtruhe. YouTube ist bis 06:00 zu. Gute Nacht. Darum der Ring."></div>
+  <div class="pair">
+    <figure class="yes"><div class="stage light"><img src="{{IMG chrome-linkedin}}" width="1320" height="480" alt="Schwarze Karte auf LinkedIn: Feed für heute erledigt"></div><figcaption>{{YES}}<span>Auf LinkedIn, wenn der Feed für heute aufgebraucht ist.</span></figcaption></figure>
+    <figure class="yes"><div class="stage light"><img src="{{IMG chrome-youtube-timer}}" width="330" height="55" alt="Schwarze Pille neben dem YouTube-Schriftzug: Noch 3 min 20 s"></div><figcaption>{{YES}}<span>Neben dem Logo von YouTube. In den letzten fünf Minuten mit weißem Rand.</span></figcaption></figure>
+  </div>
+  <div class="menus framed" style="margin-top:40px">
+    <img src="{{IMG chrome-popup}}" width="320" height="529" alt="Das Fenster der Erweiterung: 13 min LinkedIn-Feed übrig, YouTube 42 min">
+    <img src="{{IMG chrome-popup-done}}" width="320" height="551" alt="Das Fenster der Erweiterung, wenn alles aufgebraucht ist">
+    <p>Das Fenster der Erweiterung ist die Schwester des Menüs: ein Ring, ein Knopf, eine Zeile. Hier füllt sich der Ring mit dem Budget des Tages.</p>
+  </div>
+</section>
+
+<section id="bauen">
+  <h2>Ändern, bauen, ansehen.</h2>
+  <p>Farben, Schrift, Größen und Zeiten stehen nur in <code>docs/design-system/tokens.json</code>. Alles andere kommt daraus.</p>
+  <div class="scroll"><table>
+    <tr><td><code>scripts/tokens.py</code></td><td>schreibt die Werte für die App</td></tr>
+    <tr><td><code>scripts/tokens.py --check</code></td><td>misst jeden Kontrast und findet Farben, die nicht aus den Tokens kommen; läuft vor jedem Merge</td></tr>
+    <tr><td><code>scripts/screens.py ORDNER</code></td><td>fotografiert jeden Zustand der echten App auf einem unsichtbaren Bildschirm</td></tr>
+    <tr><td><code>python3 docs/guide/build.py</code></td><td>baut diese Seite</td></tr>
+  </table></div>
+  <p style="margin-top:32px">Jedes Bild in voller Größe und klein ansehen, bevor es jemand anders sieht. Die Regeln in kurz und auf Englisch stehen in <code>docs/design.md</code>.</p>
+</section>
+</main>
+</div>
+<script>
+const read = document.getElementById('read'), links = [...document.querySelectorAll('nav a')], parts = links.map(a => document.querySelector(a.hash));
+const tick = () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  read.setAttribute('stroke-dasharray', Math.max(0, Math.min(100, scrollY / max * 100)) + ' 200');
+  let on = -1; parts.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .4) on = i; });
+  links.forEach((a, i) => i === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+};
+addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick); tick();
+for (const b of document.querySelectorAll('.play')) b.onclick = () => { const f = b.closest('figure'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); };
+</script>
+</body>
+</html>

@@ -2,21 +2,24 @@
 
 curfew locks a Mac at night so its owner puts it away. Eclipse is its look: black, one ring, few words. The design is minimal because the product's job is to be left alone.
 
+The rules with their reasons are in `docs/design.md` of the repository, with pictures in `docs/guide/`. This folder holds the values (`tokens.json`) and the parts.
+
 ## Principles
 
-- **Black is the material.** One background, `ground`, everywhere. No cards, glass, gradients or second surfaces. Hierarchy comes from text shade only: `ink`, `ink-muted`, `ink-dim`.
-- **One motif: the ring.** A 24-hour dial with arcs for blocks and a dot for now. It appears in the menu-bar icon, the popover and the lock screen. Nothing else is decorative.
-- **One typeface.** Host Grotesk, light at large sizes. No italics. Tabular figures for every time. JetBrains Mono only in the CLI.
-- **Keyboard first.** The lock screen has no buttons; unlocking early means typing. The popover works with arrows and Return.
-- **Little UI.** The visible app is the lock screen, the menu-bar popover and notifications. Everything else (blocks, rules, history) is the CLI and agents.
+- **Black is the material.** One background, `ground`, everywhere, also inside a white web page. No cards, glass, gradients, no hue. Hierarchy comes from size and two greys: `ink` for what matters now, `ink-muted` for everything else there is to read. `ink-dim` is not for reading.
+- **One motif: the ring.** It says how much of something is over: the countdown, the night, the words, the day's budget. In the menu it is a 24-hour dial with a dot for now. Nothing else is decorative.
+- **One typeface.** Host Grotesk, light from 36 up. No italics, no bold. JetBrains Mono only in the CLI.
+- **A colon is a time of day.** Durations have units: "7 h 42 min", "3 min 17 s".
+- **Keyboard first.** The lock screen has no buttons; unlocking early means typing.
+- **Little UI.** Pill, menu, lock screen, and the notices in Chrome. Settings belong to the CLI and agents.
 
 ## Voice
 
 Calm and general, as for a thousand users. Short statements of fact, no exclamation marks, no emoji, no guilt, no jokes.
 
-- Vocabulary: **Block** (a time span), **Nachtruhe** (the default block), **Sperren**, **Vorzeitig entsperren**, **Strikt** (no way out), **Verschärfen** (make stricter, applies now), **Lockern** (applies after the block).
-- Do: „Gesperrt bis 06:00“. Don't: „Du hast es fast geschafft!“
+- Vocabulary: **Nachtruhe** (the time from start to end), **Sperre, gesperrt** (the black screen), **vorzeitig entsperren** (typing the words), **verschärfen** (stricter, applies now), **lockern** (looser, applies after 24 hours).
+- Do: „Nachtruhe bis 06:00“. Don't: „Du hast es fast geschafft!“
 
 ## Using this system
 
-One theme, Eclipse. Colours are tokens; text shades are meant for the black ground only. Spacing is a 4px scale, radii are only pills and the 22px window. The only shadow is `shadow-window`, for the popover. Ring geometry: the `stroke-*` tokens and the Ring component's README. Components are static references, not a code bundle: the app is native (AppKit), so these previews are the spec it is built from.
+Two themes: Eclipse, and Eclipse with more contrast for people who ask their system for it. `scripts/tokens.py` turns `tokens.json` into Swift and checks every contrast. Spacing is a 4px scale, radii are pills and the 22px menu, the only shadow is `shadow-window`. Components are static references, not a code bundle: the app is native (AppKit and SwiftUI), the Chrome half plain CSS.

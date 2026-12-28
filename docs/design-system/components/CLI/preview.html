@@ -1,16 +1,20 @@
-<!-- @dsCard group="Surfaces" height=300 -->
+<!-- @dsCard group="Surfaces" height=280 -->
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><title>CLI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"><style>html,body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}*{box-sizing:border-box}.tn{font-variant-numeric:tabular-nums}.t{margin:24px;padding:20px 24px;border:1px solid var(--hairline);border-radius:12px;font:400 13px/20px var(--font-mono);white-space:pre;color:var(--ink)}.d{color:var(--ink-dim)}.m{color:var(--ink-muted)}</style></head>
+<head><meta charset="utf-8"><title>CLI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"><style>html,body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}*{box-sizing:border-box}p{margin:0}
+svg{display:block;overflow:visible;fill:none}.t{stroke:var(--track);stroke-width:var(--stroke-track)}.a{stroke:var(--ink);stroke-width:var(--stroke-arc);stroke-linecap:round}.now{fill:var(--ink)}.h{fill:var(--ink-muted);font:500 11px var(--font-sans);letter-spacing:.06em}
+.display{font-size:64px;line-height:68px;font-weight:300;letter-spacing:-.02em}.time{font-size:40px;line-height:44px;font-weight:300;letter-spacing:-.02em}.time small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-muted)}.title{font-size:20px;line-height:28px}.body{font-size:15px;line-height:22px}.cap{font-size:13px;line-height:18px}.m{color:var(--ink-muted)}
+.b{display:inline-flex;align-items:center;justify-content:center;height:var(--button);padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--line);background:none;color:var(--ink);font:400 15px/22px var(--font-sans);white-space:nowrap}.b.p{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}.b.s{height:var(--button-small);font-size:13px}.b:disabled{border-color:var(--hairline);color:var(--ink-muted)}.b.f{outline:2px solid var(--ink);outline-offset:2px}.b.o{background:var(--press)}
+.pill{display:inline-flex;align-items:center;gap:12px;height:var(--pill-height);min-width:var(--pill-width);padding:0 16px;border:1px solid var(--hairline);border-radius:var(--radius-pill);background:var(--ground);white-space:nowrap}.pill .w{flex:1}.pill .a{stroke-width:2.5}.x{stroke:var(--ink-muted);stroke-width:1.2;stroke-linecap:round}
+.menu{width:var(--menu-width);padding:24px;border-radius:var(--radius-window);box-shadow:0 0 0 1px var(--hairline);background:var(--ground)}.dial{position:relative;width:232px;height:232px;margin:0 auto 24px;display:grid;place-content:center;text-align:center}.dial svg{position:absolute;inset:0}.r{display:flex;justify-content:space-between;margin-top:12px}.menu .b{flex:1}.acts{display:flex;gap:12px;margin:24px 0}.menu>.cap{text-align:center}pre{margin:0;padding:32px;font:400 13px/20px var(--font-mono)}</style></head>
 <body>
-<div class="t"><span class="m">$</span> curfew status
-<span class="d">jetzt</span>      frei · Nachtruhe in 1:42
-<span class="d">blöcke</span>     Nachtruhe     22:00–06:00   strikt ab 22:15
-           Social Media  09:00–12:00
-           Fokus         aus
+<pre><span class="m">$</span> curfew status
+jetzt       gesperrt bis 06:00
+nachtruhe   21:45–06:00
+entsperren  400 Wörter tippen, dann 30 Minuten frei
+erinnerung  30 Minuten vorher, +5 Minuten einmal pro Abend
 
-<span class="m">$</span> curfew block loosen nachtruhe --start 23:00
-<span class="d">abgelehnt</span>  Lockern gilt erst nach dem Block. <span class="d">(exit 3)</span></div>
-<script>/* static */</script>
+<span class="m">$</span> curfew set start 22:30
+start → 22:30: Lockern wirkt erst nach 24 Stunden (ab 29.12., 14:01).</pre>
 </body>
 </html>

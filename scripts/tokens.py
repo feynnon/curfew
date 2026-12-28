@@ -101,5 +101,6 @@ def check():
     return 1 if bad else 0
 
 
-if "--check" in sys.argv: sys.exit(check())
-SWIFT.write_text(swift()); print(f"wrote {SWIFT.relative_to(ROOT)}")
+if __name__ == "__main__":
+    if "--check" in sys.argv: sys.exit(check())
+    SWIFT.write_text(swift()); print(f"wrote {SWIFT.relative_to(ROOT)}")

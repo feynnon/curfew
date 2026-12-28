@@ -23,7 +23,8 @@ docs/design.md how it looks and speaks, extension/CLAUDE.md how the Chrome half 
 | `Sources/CLI` | the `curfew` command, also Chrome's native messaging host |
 | `Sources/App` | menu bar, pill, dimming, lock screen (AppKit + SwiftUI) |
 | `extension/` | the Chrome extension for LinkedIn and YouTube |
-| `scripts/` | build, install, merge gate |
+| `docs/design-system/tokens.json` | every colour, size and time of the look; `scripts/tokens.py` makes `Sources/App/Tokens.swift` from it |
+| `scripts/` | build, install, merge gate, pictures of every state (`screens.py`) |
 
 ## Try it
 

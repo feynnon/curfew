@@ -4,3 +4,4 @@ extension/build/
 extension/node_modules
 extension/test/out/
 extension/dist/
+__pycache__/

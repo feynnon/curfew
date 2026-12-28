@@ -1,37 +1,198 @@
-# curfew: design rounds
+# Design guide
 
-Canvas: https://claude.ai/artifact/Jo8P3iUDzvQyhkBiL3PLKh
+Read this before you change how curfew looks, moves or speaks. The same guide with
+pictures, in German: [`guide/curfew-design-guide.html`](guide/curfew-design-guide.html).
+How it came about: [design-history.md](design-history.md).
 
-## Design system Eclipse (2026-12-25)
-The owner approved the dial window. Built from it and the Eclipse lock screen: https://claude.ai/artifact/61JDb2JAXixvBmj8bjjdRu, with a copy in `docs/design-system/` (tokens.json, README, component specs).
+## Character
 
-## Eclipse window (2026-12-25)
-Feedback: Eclipse is close, but the window could be prettier. Four variants:
-1. **Dial** (recommended): a 24 h ring with each block as an arc and a dot for now. The countdown sits in the middle, and the menu-bar icon is the same ring.
-2. **Ring per block:** concentric rings.
-3. **Large window:** the ring with drag handles, plus quiet rows of values.
-4. **Tonight:** a vertical agenda (notice, lock, strict, free again).
+curfew ends the day. Its look is called Eclipse: black, one thin ring, few words.
 
-## Round 3 (2026-12-25, minimal)
-Feedback: from round 2 only the rough idea of the lock screen (calm, one statement, the unlock quietly at the edge). The rest of the style didn't appeal, and there was too much italic in Lullaby. He is a minimalist at heart and wants it "more unusual, NEWER".
-Rules: no italics, no cards or glass, one typeface per direction, the unlock is keyboard-first ("just start typing", no field).
-- **Eclipse** (recommended): pure black, a single 1 px ring (night progress, then word progress). Words to type appear one at a time in the middle. Host Grotesk.
-- **Rotlicht**: at night the screen shows only red light (easy on the eyes and on melatonin). During the day the app is plain black and white. The CLI sits in the shell prompt. Familjen Grotesk.
-- **Horizont**: one horizontal line from 22:00 to 06:00 with a dot for "now". The words run along the line. Each block in the app is a 24 h line. Schibsted Grotesk.
-- **Farbfeld**: one flat colour field per block that gets darker as the night goes on. Typing brings light back. Onest.
+1. **It gets out of the way.** A good screen at night is one you don't want to look at.
+   If something can be left out, leave it out.
+2. **It states facts.** What applies now, until when, what happens next. It doesn't
+   praise, blame, joke or persuade.
+3. **It tells the truth.** No way out is hidden, none is advertised. A button that does
+   nothing doesn't exist.
 
-## Round 2 (2026-12-25, "fresher, more 2028")
-References: Apple Liquid Glass gallery (https://developer.apple.com/design/new-design-gallery-2026), the new Raycast for Liquid Glass (https://www.raycast.com/blog/the-new-raycast), Opal (ADA finalist 2025, https://opalapp.com/blog/apple-design-award-finalist), type-first layouts, hardware aesthetics.
+✓ "Nachtruhe bis 06:00"
+✗ "Noch wach? Dein Schlaf-Score leidet!"
 
-Four directions, each shown on the lock screen, the window and the CLI:
-- **Frost** (recommended): Liquid Glass over the frozen desktop. The words to type are frosted and thaw as you go. Funnel Display + Geist, ice blue #A9DBFF on night blue.
-- **Ink**: type-first. Huge condensed Bricolage Grotesque on cobalt #2433E6, outlined words fill in as you type, and the CLI takes whole sentences.
-- **Device**: a hardware panel. Doto dot-matrix clock, 400 cells (one per word), a 24 h rotary dial, signal yellow #F2D20E.
-- **Lullaby**: sleep first. The moon, "sleep still possible", a chart of nights, Instrument Serif. The CLI shows how an agent drives curfew over MCP.
+## Colour
 
-## Copy (2026-12-25)
-Feedback: the copy was awful. Write it as if the app were for 1000 users: general and calm, nothing personal. The favourite direction is **Lullaby**. The real copy is on the board "Lullaby · Texte in der App": notifications, lock-screen states, notices and errors, first start.
-Rules: say what applies right now and what happens next. No reproach, no jokes, no personal details. Terms: "Vorzeitig entsperren", "Strikt", "Verschärfen", "Block".
+[`design-system/tokens.json`](design-system/tokens.json) is the only source for colours,
+type, sizes and times. `scripts/tokens.py` writes `Sources/App/Tokens.swift` from it.
+Use the names, never a value.
 
-## Round 1
-A dark UI with amber. Too generic, and the brief asked for something fresher.
+| Token | For | On black |
+|---|---|---|
+| `ground` | every surface; there is no second one | |
+| `ink` | what matters now: headline, typed letters, the arc, the one filled button | 18:1 |
+| `ink-muted` | everything else there is to read, in any size | 6:1 |
+| `ink-dim` | not for reading: the word already typed, a disabled button | 3:1 |
+| `line`, `hairline`, `track`, `press` | borders, outlines, the empty ring, under the pointer | |
+
+- Text has 4.5:1 or more. `scripts/tokens.py --check` measures every pair and is part of
+  the merge gate; add a pair when a colour gets a new ground.
+- There is no hue at all. States are told in words and by the ring, never by a colour.
+- macOS "Increase contrast" and `prefers-contrast` in Chrome switch to the second theme.
+
+✓ a hint in `ink-muted`
+✗ a hint in `ink-dim`, "because it's unimportant"; green for free, red for locked
+
+## Type
+
+Host Grotesk, also in Chrome. Large sizes are light (300), the rest is 400. No italics,
+no bold, no capitals for emphasis. Eight styles, all in tokens.json: `word` 104,
+`display` 64, `time` 40, `word-side` 36, `title` 20, `body` 15, `caption` 13, `label` 11.
+Nothing to read is smaller than `caption`; `label` is only for the hours on the dial.
+One `display` per screen. JetBrains Mono belongs to the terminal.
+
+✓ number large, unit small: 7 h 42 min
+✗ a second typeface "for the numbers"; 11 for a sentence
+
+## Times
+
+- **A colon means time of day, always.** 21:45, 06:00.
+- **A duration has units.** "7 h 42 min", "28 min". Seconds only in the last five
+  minutes: "3 min 17 s". The menu bar and the menu never show seconds above a minute.
+- Round up, so nothing says 0 while there is still time.
+
+✓ "Nachtruhe in 28 min"
+✗ "Nachtruhe in 28:00", "7:42 bis zur Nachtruhe"
+
+## Space
+
+Steps of 4: 4, 8, 12, 16, 24, 32, 48, 64. A screen breathes, a control is tight. Corners
+are round (pill, buttons) or 22 (the menu); the lock screen has none. Hierarchy comes
+from size and grey, not from boxes: no cards, glass, gradients or shadows.
+
+Text gives everything its size. A third longer or shorter must not break anything:
+the pill grows, the menu's buttons go below each other, the lock's headline shrinks to
+stay inside its ring.
+
+## The ring
+
+The one motif. It always answers "how much of it is over?" and fills clockwise from the
+top. Nothing else is decoration, and nothing else is round without being a button.
+
+| Where | What fills it | Size |
+|---|---|---|
+| pill | the time until the lock | 22 |
+| lock screen, notice in Chrome | the night | 460, at most half the screen's height |
+| typing | the words | 96, top centre |
+| popup in Chrome | the day's budget for the feed | 232 |
+| menu | **a dial instead:** 24 hours, midnight on top, the night as an arc, a dot for now | 232 |
+
+Track 1.5, arc 3 (2.5 in the pill), round ends. One ring per screen.
+
+✓ a dot for now on the dial
+✗ a dot on a ring that shows progress; two rings in each other; a spinning ring
+
+## Pill
+
+Top right, above everything, never in the way: it takes no focus, its × hides it until
+the next reminder (10, 5 and 1 minute left). Two lines: what happens and when, then one
+short remark. At most one button ("+5 Minuten", only when it works).
+
+If the lock waits because someone has just logged in, the pill says so: "Gesperrt wird
+in 1 min 35 s". It never stands at zero.
+
+## Menu
+
+320 wide: the dial with the time left, up to three rows, waiting changes with their
+date, one filled button. The first button is the one that is likelier now. The menu
+shows and locks; settings are for `curfew set` and agents, and it says so.
+Esc closes it.
+
+✓ "Beginn 22:30 · ab Di. 14:01"
+✗ toggles, sliders, a settings window
+
+## Lock screen
+
+"Gute Nacht.", "Nachtruhe bis 06:00", "Deine Agents arbeiten weiter." in the middle of
+the ring; the way out at the bottom, in one sentence. No clock, no button, no pointer.
+
+- The time is the end of the **night**. If the screen is free earlier, for agents, the
+  lock doesn't mention it: true, and nobody's invitation to come back.
+- Every display shows it; the words to type appear on the first.
+
+✓ "Zum vorzeitigen Entsperren einfach lostippen"
+✗ "Bist du sicher?"; a countdown to the morning
+
+## Typing
+
+One word at a time in the middle, its typed letters `ink`, the rest `ink-muted`. The word
+before is `ink-dim`, the next one `ink-muted`. The ring counts the words; the number stands
+below. A wrong key: the word goes grey and shakes once. No sound, no red, nothing is lost.
+It is meant to be long, not hard: words are short, familiar and lower case.
+
+## Motion
+
+Things fade; only the ring and a wrong word move. Times are tokens.
+
+| | |
+|---|---|
+| pill arrives, ring moves up when typing starts | 400 ms |
+| pill leaves, arc grows by a word | 200 ms |
+| wrong key | 300 ms, 8 to each side |
+| the lock closes: from the dimmed screen to black, then the words | 1.5 s |
+| the lock opens in the morning | 1 s |
+
+- Before the lock the screen dims for a minute. From there it only gets darker.
+- Keys and clicks belong to the lock from its first moment, whatever is still fading.
+- With "Reduce motion" nothing changes its place or size; fading stays.
+
+✗ anything that loops, bounces or pulses
+
+## Voice
+
+As for a thousand strangers: calm, general, short. A sentence says what applies or what
+happens next. No exclamation marks, emoji, questions, "leider", "bitte" or "du musst".
+A button is named for what it does.
+
+| Word | Means |
+|---|---|
+| Nachtruhe | the time from start to end |
+| gesperrt, Sperre | the black screen |
+| vorzeitig entsperren | typing the words |
+| verschärfen, lockern | stricter, at once; looser, after 24 hours |
+
+| ✓ | ✗ |
+|---|---|
+| Für heute aufgebraucht | Limit erreicht!! |
+| Gilt ab Di. 14:01 | Änderung erfolgreich gespeichert |
+| Gleich ist Schluss | Leg endlich das Handy weg |
+
+## Accessibility
+
+- VoiceOver reads the pill, the dial and the word to type as one sentence each, with
+  durations spoken in full ("28 Minuten"). New states are announced.
+- The lock needs only the keyboard, the menu and the pill take Tab when keyboard navigation
+  is on in macOS. Focus is macOS's own ring in the app, a 2-point `ink` ring in Chrome.
+- Buttons are 36 high, 28 in the pill.
+
+## Chrome
+
+Whatever curfew puts into a web page is a piece of curfew: black, Host Grotesk, the
+same words, also on a white page. It never imitates the page and never borrows its
+colours, except for a line that has to disappear in YouTube's own.
+
+- During the night LinkedIn's feed and YouTube show the lock screen's sister: ring,
+  "Nachtruhe.", until when.
+- The font comes out of the extension's own script (`src/font.js`), not as a file of the
+  extension: a page could find such a file and tell that curfew is installed.
+
+✓ a black pill next to the YouTube logo
+✗ a card with LinkedIn's blue
+
+## Trying something out
+
+```sh
+scripts/tokens.py                  # after a change to tokens.json
+scripts/tokens.py --check          # contrast, stray colours, is Tokens.swift current
+scripts/screens.py OUT             # every state of the real app, on a hidden display
+python3 docs/guide/build.py        # the guide with pictures
+```
+
+Look at every picture in real size and small before you show it to anyone.

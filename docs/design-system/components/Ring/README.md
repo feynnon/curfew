@@ -1,8 +1,7 @@
 # Ring
 
-The 24-hour dial is curfew's one motif: midnight at the top, clockwise, a 1.5px track, each block a 3px arc, and a white dot for now. The centre holds one number and one short line.
+curfew's one motif: a `stroke-track` circle in `track`, an arc of `stroke-arc` in `ink` with round ends (2.5px in the pill), from the top, clockwise.
 
-- The active or next block is `ink`; other blocks are `ink-dim`. Never colour-code blocks.
-- Hour labels only at 00, 06, 12, 18.
-- Centre: the time left (`1:42`) and what it counts to (`bis Nachtruhe`, `bis 06:00`). While typing to unlock, the ring shows word progress instead of the day.
-- Angle for hour t: t/24 × 360°, starting at 12 o'clock.
+- **Progress** (pill, lock screen, typing, Chrome): the arc is what is already over. No dot, no numbers on it.
+- **Dial** (menu): 24 hours, the arc is the night, the dot is now. Angle of an hour t: t/24 × 360° from the top. Hour labels only at 00, 06, 12, 18.
+- Sizes are tokens: `ring-pill`, `ring-typing`, `ring-menu`, `ring-lock`. One per screen, never inside another, never spinning.
