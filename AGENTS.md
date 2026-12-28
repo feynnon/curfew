@@ -34,6 +34,12 @@ scripts/merge-gate.sh   # all checks, before a merge
 
 See the app on a hidden display, never on the user's: "Stage test" in README.md.
 
+The stage runs without the kiosk options and, unless you pass `--grace <seconds>`, without the
+grace after a login. Two bugs hid there until the first real evening (2026-12-28): the grace
+began with the first lock instead of the app's start, and hiding the dock made macOS report a
+changed screen, so the lock rebuilt itself about ten times a second. After a change to windows
+or the lock, count `shield_up` in `events.ndjson` after a real lock: it must be 1 per display change.
+
 ## Changes
 
 One branch for one thing a user would notice. Rebase on `main`, run

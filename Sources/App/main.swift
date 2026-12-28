@@ -6,10 +6,12 @@ import SwiftUI
 struct Options {
     var testDisplay: CGDirectDisplayID? = nil  // stage only: no kiosk options, windows on this display
     var fakeNow: Date? = nil
+    var grace: TimeInterval? = nil             // stage only: seconds after the start in which nothing locks
     static func parse() -> Options {
         var o = Options(); let a = CommandLine.arguments
         if let i = a.firstIndex(of: "--test-display"), i + 1 < a.count { o.testDisplay = UInt32(a[i + 1]); setenv("CURFEW_TEST", "1", 1) }
         if let i = a.firstIndex(of: "--fake-now"), i + 1 < a.count { o.fakeNow = ISO8601DateFormatter().date(from: a[i + 1]) }
+        if o.testDisplay != nil, let i = a.firstIndex(of: "--grace"), i + 1 < a.count { o.grace = TimeInterval(a[i + 1]) }
         if let i = a.firstIndex(of: "--data-dir"), i + 1 < a.count { setenv("CURFEW_DIR", a[i + 1], 1) }
         return o
     }
@@ -346,7 +348,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var shields: [KeyWindow] = []
     var timer: Timer?
     /// After a login or restart, a running night locks only after this grace period, so a broken lock can never trap anyone.
-    lazy var graceUntil = Date().addingTimeInterval(opts.testDisplay == nil ? 120 : 0)
+    /// Counted from the start of the app: never `lazy`, or the grace begins with the first lock and delays it.
+    let startedAt = Date()
+    var graceUntil: Date { startedAt.addingTimeInterval(opts.grace ?? (opts.testDisplay == nil ? 120 : 0)) }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -399,7 +403,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuPanel?.orderOut(nil); menuPanel = nil
         if let m = outsideMonitor { NSEvent.removeMonitor(m); outsideMonitor = nil }
     }
-    @objc func screensChanged() { tearDownShields(); tearDownDims(); update() }
+    /// macOS also sends this when the lock itself hides the dock and menu bar. Rebuild only when a
+    /// display came, went or changed size, or the lock tears itself down and up forever (flicker).
+    @objc func screensChanged() {
+        guard screenLayout() != builtFor else { return }
+        tearDownShields(); tearDownDims(); update()
+    }
+    var builtFor: [String] = []
+    func screenLayout() -> [String] {
+        screens.map { "\(($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0) \(NSStringFromRect($0.frame))" }.sorted()
+    }
 
     var screens: [NSScreen] {
         if let id = opts.testDisplay { return NSScreen.screens.filter { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id } }
@@ -460,6 +473,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func setDim(_ a: CGFloat) {
         if a <= 0.001 { tearDownDims(); return }
         if dims.isEmpty {
+            builtFor = screenLayout()
             for s in screens {
                 let w = NSWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
                 w.backgroundColor = .black; w.isOpaque = false; w.ignoresMouseEvents = true
@@ -476,6 +490,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showShields() {
         if shields.isEmpty {
             model.store.log("shield_up")
+            builtFor = screenLayout()
             let kiosk = opts.testDisplay == nil
             for (i, s) in screens.enumerated() {
                 let w = KeyWindow(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
