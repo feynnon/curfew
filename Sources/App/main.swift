@@ -131,6 +131,30 @@ struct Ring: View {
     }
 }
 
+/// 24-hour dial: midnight on top, the Nachtruhe as an arc, a dot for now.
+struct DayDial: View {
+    var start: Int; var end: Int; var now: Date; var size: CGFloat
+    var body: some View {
+        let s = Double(start) / 1440, e = Double(end) / 1440
+        let c = Calendar.current.dateComponents([.hour, .minute, .second], from: now)
+        let n = (Double(c.hour! * 3600 + c.minute! * 60 + c.second!)) / 86400
+        let r = size / 2
+        let a = n * 2 * .pi - .pi / 2
+        ZStack {
+            Circle().stroke(track, lineWidth: 1.5)
+            if e > s { arc(s, e) } else { arc(s, 1); arc(0, e) }
+            Circle().fill(ink).frame(width: 10, height: 10).offset(x: r * cos(a), y: r * sin(a))
+            ForEach([0, 6, 12, 18], id: \.self) { h in
+                let ha = Double(h) / 24 * 2 * .pi - .pi / 2
+                Text(String(format: "%02d", h)).font(hg(10, .medium)).foregroundColor(dim).offset(x: (r - 16) * cos(ha), y: (r - 16) * sin(ha))
+            }
+        }.frame(width: size, height: size)
+    }
+    func arc(_ a: Double, _ b: Double) -> some View {
+        Circle().trim(from: a, to: b).stroke(ink, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
+    }
+}
+
 struct PillView: View {
     @ObservedObject var m: Model
     @SwiftUI.State var hoverX = false
@@ -232,7 +256,8 @@ struct MenuView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                Ring(progress: progress, size: 200)
+                if case .free = m.phase, let a = parseHM(m.cfg.start), let b = parseHM(m.cfg.end) { DayDial(start: a, end: b, now: m.now, size: 200) }
+                else { Ring(progress: progress, size: 200) }
                 VStack(spacing: 4) {
                     Text(centre).font(hg(36, .light)).foregroundColor(ink).monospacedDigit()
                     Text(caption).font(hg(13)).foregroundColor(muted)
@@ -254,7 +279,10 @@ struct MenuView: View {
             }
             Text("Einstellen: curfew set … oder ein Agent").font(hg(11)).foregroundColor(dim).padding(.top, 14)
         }
-        .padding(22).frame(width: 300).background(Color.black)
+        .padding(22).frame(width: 300)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.black))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(white: 0.15), lineWidth: 1))
+        .fixedSize(horizontal: false, vertical: true)
     }
     var progress: Double {
         switch m.phase {
@@ -311,7 +339,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let opts = Options.parse()
     lazy var model = Model(clock: Clock(fakeStart: opts.fakeNow))
     var status: NSStatusItem!
-    var popover = NSPopover()
+    var menuPanel: NSPanel?
+    var outsideMonitor: Any?
     var pill: NSPanel?
     var dims: [NSWindow] = []
     var shields: [KeyWindow] = []
@@ -325,9 +354,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         status.button?.image = ringIcon(0.25)
         status.button?.imagePosition = .imageLeading; status.button?.setAccessibilityLabel("curfew")
         status.button?.target = self; status.button?.action = #selector(togglePopover)
-        popover.behavior = .transient
-        popover.contentViewController = NSHostingController(rootView: MenuView(m: model, close: { [weak self] in self?.popover.performClose(nil) }))
-        popover.appearance = NSAppearance(named: .darkAqua)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         model.store.log("agent_start", opts.testDisplay != nil ? ["test_display": String(opts.testDisplay!)] : [:])
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.update() }
@@ -337,8 +363,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func togglePopover() {
-        if popover.isShown { popover.performClose(nil) }
-        else if let b = status.button { popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY); if opts.testDisplay == nil { NSApp.activate(ignoringOtherApps: true) } }
+        if menuPanel?.isVisible == true { closeMenu() } else { openMenu() }
+    }
+
+    /// Our own window instead of NSPopover: fixed size, Eclipse frame, always fully on screen,
+    /// and placed top right when the menu-bar icon sits behind the notch.
+    func openMenu() {
+        let host = NSHostingView(rootView: MenuView(m: model, close: { [weak self] in self?.closeMenu() }))
+        let size = host.fittingSize
+        let p = KeyWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
+        p.level = .popUpMenu; p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        p.becomesKeyOnlyIfNeeded = true; p.hidesOnDeactivate = false
+        p.contentView = host
+        p.onKey = { [weak self] e in if e.keyCode == 53 { self?.closeMenu() } }
+        let btnFrame = status.button?.window?.frame
+        let scr = (opts.testDisplay != nil ? screens.first : nil) ?? btnFrame.flatMap { f in NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: f.midY)) } } ?? NSScreen.main ?? NSScreen.screens[0]
+        let vis = scr.visibleFrame
+        var x = vis.maxX - size.width - 10
+        if opts.testDisplay == nil, let f = btnFrame, scr.frame.contains(NSPoint(x: f.midX, y: f.midY)) {
+            var hidden = false
+            if let l = scr.auxiliaryTopLeftArea, let r = scr.auxiliaryTopRightArea { hidden = f.midX > l.maxX + scr.frame.minX && f.midX < r.minX + scr.frame.minX }
+            if !hidden { x = f.midX - size.width / 2 }
+        }
+        x = min(max(x, vis.minX + 10), vis.maxX - size.width - 10)
+        p.setFrameOrigin(NSPoint(x: x, y: vis.maxY - size.height - 6))
+        p.orderFrontRegardless()
+        if opts.testDisplay == nil { p.makeKey() }
+        menuPanel = p
+        model.store.log("menu_open", ["frame": NSStringFromRect(p.frame), "screen": NSStringFromRect(scr.frame)])
+        if opts.testDisplay == nil { outsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.closeMenu() } }
+    }
+    func closeMenu() {
+        if menuPanel != nil { model.store.log("menu_close") }
+        menuPanel?.orderOut(nil); menuPanel = nil
+        if let m = outsideMonitor { NSEvent.removeMonitor(m); outsideMonitor = nil }
     }
     @objc func screensChanged() { tearDownShields(); tearDownDims(); update() }
 
@@ -365,6 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if case .free(_, true) = p { showPill = true }
         if case .unlocked(let r, let end) = p, r < end, r.timeIntervalSince(model.now) <= Double(model.cfg.freeMinutes * 60) { showPill = true }
         if showPill, let t: Date = ({ if case .free(let a, _) = p { return a }; if case .unlocked(let r, _) = p { return r }; return nil })(), model.pillDismissed(target: t) { showPill = false }
+        if menuPanel?.isVisible == true { showPill = false }
         showPill ? showPillPanel() : hidePill()
         // dim
         var dimAlpha: CGFloat = 0
@@ -429,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 shields.append(w)
             }
-            tearDownDims(); hidePill(); popover.performClose(nil)
+            tearDownDims(); hidePill(); closeMenu()
         }
         if opts.testDisplay == nil {
             if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
