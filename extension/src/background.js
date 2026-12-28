@@ -6,8 +6,8 @@ importScripts("i18n.js", "shared.js");
 // Per site: files injected into its pages. Chrome reads them fresh from disk on every injection,
 // so a change to them goes live without reloading the extension.
 const SITES = [
-  { host: "www.linkedin.com", match: "https://www.linkedin.com/*", js: ["i18n.js", "shared.js", "night.js", "content.js"], css: ["night.css", "content.css"] },
-  { host: "www.youtube.com", match: "https://www.youtube.com/*", js: ["i18n.js", "shared.js", "night.js", "youtube.js"], css: ["night.css", "youtube.css"] },
+  { host: "www.linkedin.com", match: "https://www.linkedin.com/*", js: ["font.js", "i18n.js", "shared.js", "night.js", "content.js"], css: ["night.css", "content.css"] },
+  { host: "www.youtube.com", match: "https://www.youtube.com/*", js: ["font.js", "i18n.js", "shared.js", "night.js", "youtube.js"], css: ["night.css", "youtube.css"] },
 ];
 const LIVE_FILES = [...new Set(SITES.flatMap((s) => [...s.js, ...s.css]))];
 const readCss = async (site) => (await Promise.all(site.css.map(readOwn))).join("\n");
@@ -19,12 +19,15 @@ const DEV = !("update_url" in chrome.runtime.getManifest());
 const POLL_MINUTES = DEV ? 0.1 : 1; // 6 s in dev (unpacked may poll faster than the 30 s minimum); store: badge only
 
 // ---- badge -------------------------------------------------------------------------------
+// One look for every state; the word on it says which (docs/design.md: no colours).
+const BADGE = { ground: "#3a3a3a", text: "#ededed" };
 async function updateBadge() {
   const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "curfew"]);
   LFL.setLang(data.settings?.lang);
   if (LFL.nightActive(data.curfew?.night)) {
     await chrome.action.setBadgeText({ text: LFL.t("badgeNight") });
-    await chrome.action.setBadgeBackgroundColor({ color: "#2b2a33" });
+    await chrome.action.setBadgeBackgroundColor({ color: BADGE.ground });
+    if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: BADGE.text });
     await chrome.action.setTitle({ title: LFL.t("tipNight", data.curfew.night.until_hm || "") });
     return;
   }
@@ -33,7 +36,6 @@ async function updateBadge() {
   const problems = Object.values(data.health || {}).map((p) => p.msg);
   // "!" = a site changed and a protection only works via its fallback or not at all (details in the popup).
   const text = { open: String(mins), paused: LFL.t("badgeOff"), done: LFL.t("badgeDone") }[s.mode] + (problems.length ? "!" : "");
-  const color = { open: "#1d6b4f", paused: "#6b675f", done: "#a3332b" }[s.mode];
   const title =
     s.mode === "done"
       ? LFL.t("tipDone")
@@ -42,8 +44,8 @@ async function updateBadge() {
   const ytLine = y.mode === "done" ? LFL.t("tipYtDone") : LFL.t("tipYt", LFL.fmt(y.leftMs));
   const fullTitle = title + "\n" + ytLine + (problems.length ? "\n\n" + LFL.t("tipProblem") + problems.join("\n") : "");
   await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color });
-  if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: "#ffffff" });
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE.ground });
+  if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: BADGE.text });
   await chrome.action.setTitle({ title: fullTitle });
 }
 

@@ -15,7 +15,7 @@ rc=0; CURFEW_DIR="$T" ./build/curfew unlock >/dev/null || rc=$?
 [ "$rc" -eq 3 ] || { echo "CLI smoke test failed: unlock must refuse (exit $rc)"; exit 1; }
 APP=build/Curfew.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Fonts"
-$SW Sources/Core/*.swift Sources/App/main.swift -o "$APP/Contents/MacOS/Curfew"
+$SW Sources/Core/*.swift Sources/App/*.swift -o "$APP/Contents/MacOS/Curfew"
 cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/"
 VERSION=$(cat VERSION)
 cat > "$APP/Contents/Info.plist" <<PL

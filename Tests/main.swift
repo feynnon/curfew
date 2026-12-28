@@ -87,8 +87,21 @@ check(applyDuePending(&cp, state: State(), now: t("2026-12-29 10:00"), cal: cal)
 // DST: 2027-03-28 clocks go forward in Berlin
 check(phase(cfg, State(), now: t("2027-03-28 03:30"), cal: cal) == .locked(until: t("2027-03-28 06:00")), "dst night")
 
-check(fmtCountdown(1799.2) == "30:00", "countdown rounds up")
-check(fmtCountdown(5) == "0:05", "countdown seconds")
+// durations: never a colon, always a unit, seconds only in the last 5 minutes
+for (s, want) in [(0, "0 s"), (5, "5 s"), (59.2, "1 min 00 s"), (197, "3 min 17 s"), (300, "5 min 00 s"), (300.5, "6 min"), (1799.2, "30 min"), (3541, "1 h"), (3600, "1 h"), (27720, "7 h 42 min"), (86400, "24 h")] as [(Double, String)] {
+    check(fmtCountdown(s) == want, "duration \(s): \(fmtCountdown(s)), want \(want)")
+}
+check(fmtCountdown(197, seconds: false) == "4 min", "menu bar without seconds")
+check(spokenDuration(3660) == "1 Stunde 1 Minute" && spokenDuration(125) == "2 Minuten 5 Sekunden", "spoken duration")
+
+// the night for ring and lock screen: until 06:00, also when the screen is free from 23:30
+var cn = Config(); cn.screenEnd = "23:30"
+let rn = runningNight(cn, State(), now: t("2026-12-28 22:10"), cal: cal)
+check(rn?.start == t("2026-12-28 21:45") && rn?.end == t("2026-12-29 06:00"), "night runs to its end, not to the screen's")
+check(runningNight(cn, State(), now: t("2026-12-29 00:30"), cal: cal)?.end == t("2026-12-29 06:00"), "night runs while the screen is free")
+check(runningNight(cn, State(), now: t("2026-12-28 21:44"), cal: cal) == nil && runningNight(cn, State(), now: t("2026-12-29 06:00"), cal: cal) == nil, "no night before and after")
+var sn = State(); sn.manualLockStart = t("2026-12-28 20:00"); sn.extendedNight = "2026-12-28"
+check(runningNight(cn, sn, now: t("2026-12-28 20:30"), cal: cal)?.start == t("2026-12-28 20:00"), "locked by hand: the night began then")
 check(challengeWords(400).count == 400, "400 words")
 
 // screen free from 23:30, browser closed until 06:00

@@ -17,15 +17,8 @@ struct Options {
     }
 }
 
-let ink = Color(red: 0xED / 255, green: 0xED / 255, blue: 0xED / 255)
-let muted = Color(red: 0x8A / 255, green: 0x8A / 255, blue: 0x8A / 255)
-let dim = Color(red: 0x5A / 255, green: 0x5A / 255, blue: 0x5A / 255)
-let track = Color(red: 0x1F / 255, green: 0x1F / 255, blue: 0x1F / 255)
-func hg(_ size: CGFloat, _ w: Font.Weight = .regular) -> Font {
-    if NSFont(name: "Host Grotesk", size: size) != nil { return .custom("Host Grotesk", size: size).weight(w) }
-    return .system(size: size, weight: w)
-}
 let hm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+let dayTime: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "de"); f.dateFormat = "EEEEEE HH:mm"; return f }()
 
 // MARK: - Model
 
@@ -34,6 +27,7 @@ final class Model: ObservableObject {
     let clock: Clock
     @Published var phase: Phase = .off
     @Published var displayPhase: Phase = .off   // what the pill shows (differs during the start-up grace)
+    var grace = false                           // just started during a night: the lock waits a moment
     @Published var now = Date()
     @Published var cfg = Config()
     @Published var state = State()
@@ -42,18 +36,19 @@ final class Model: ObservableObject {
     @Published var index = 0
     @Published var typed = ""
     @Published var shake = 0
+    @Published var wrong = false
     @Published var typingStarted = false
     /// "Wegklicken": hides the pill until the next milestone (10, 5, 1 minute left) of the same countdown.
     var dismissed: (target: Date, until: TimeInterval)? = nil
 
     func dismissPill(target: Date) {
         let left = target.timeIntervalSince(now)
-        let next = [600.0, Double(cfg.extendWindowMinutes * 60), 60].filter { $0 < left - 1 }.max() ?? 0
+        let next = grace ? 0 : [600.0, Double(cfg.extendWindowMinutes * 60), 60].filter { $0 < left - 1 }.max() ?? 0
         dismissed = (target, next)
         store.log("pill_dismissed", ["until_left": String(Int(next))])
     }
     func pillDismissed(target: Date) -> Bool {
-        guard let d = dismissed, d.target == target else { return false }
+        guard let d = dismissed, abs(d.target.timeIntervalSince(target)) < 2 else { return false }
         return target.timeIntervalSince(now) > d.until
     }
 
@@ -87,18 +82,23 @@ final class Model: ObservableObject {
             typingStarted = true
             let word = words[index]
             if ch == " " || ch == "\r" {
-                if typed.lowercased() == word.lowercased() { advance() } else if !typed.isEmpty { shake += 1 }
+                if typed.lowercased() == word.lowercased() { advance() } else if !typed.isEmpty { miss() }
                 continue
             }
             let next = typed + String(ch)
             if word.lowercased().hasPrefix(next.lowercased()) {
                 typed = next
                 if typed.count == word.count && index == words.count - 1 { advance() }
-            } else { shake += 1 }
+            } else { miss() }
         }
+    }
+    private func miss() {
+        shake += 1; wrong = true; let n = shake
+        DispatchQueue.main.asyncAfter(deadline: .now() + Motion.shake) { if self.shake == n { self.wrong = false } }
     }
     private func advance() {
         typed = ""; index += 1
+        if index < words.count { announce(spokenWord) }
         if index >= words.count {
             store.withLock { var s = store.loadState(); earlyUnlock(cfg, &s, now: clock.now()); try? store.save(s); state = s }
             store.log("early_unlock", ["words": String(words.count)])
@@ -121,220 +121,21 @@ final class Model: ObservableObject {
 }
 func Core_phase(_ c: Config, _ s: State, _ n: Date) -> Phase { phase(c, s, now: n) }
 
-// MARK: - Views
-
-struct Ring: View {
-    var progress: Double; var size: CGFloat; var line: CGFloat = 1.5; var arc: CGFloat = 3
-    var body: some View {
-        ZStack {
-            Circle().stroke(track, lineWidth: line)
-            Circle().trim(from: 0, to: max(0.001, min(1, progress))).stroke(ink, style: StrokeStyle(lineWidth: arc, lineCap: .round)).rotationEffect(.degrees(-90))
-        }.frame(width: size, height: size)
-    }
-}
-
-/// 24-hour dial: midnight on top, the Nachtruhe as an arc, a dot for now.
-struct DayDial: View {
-    var start: Int; var end: Int; var now: Date; var size: CGFloat
-    var body: some View {
-        let s = Double(start) / 1440, e = Double(end) / 1440
-        let c = Calendar.current.dateComponents([.hour, .minute, .second], from: now)
-        let n = (Double(c.hour! * 3600 + c.minute! * 60 + c.second!)) / 86400
-        let r = size / 2
-        let a = n * 2 * .pi - .pi / 2
-        ZStack {
-            Circle().stroke(track, lineWidth: 1.5)
-            if e > s { arc(s, e) } else { arc(s, 1); arc(0, e) }
-            Circle().fill(ink).frame(width: 10, height: 10).offset(x: r * cos(a), y: r * sin(a))
-            ForEach([0, 6, 12, 18], id: \.self) { h in
-                let ha = Double(h) / 24 * 2 * .pi - .pi / 2
-                Text(String(format: "%02d", h)).font(hg(10, .medium)).foregroundColor(dim).offset(x: (r - 16) * cos(ha), y: (r - 16) * sin(ha))
-            }
-        }.frame(width: size, height: size)
-    }
-    func arc(_ a: Double, _ b: Double) -> some View {
-        Circle().trim(from: a, to: b).stroke(ink, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
-    }
-}
-
-struct PillView: View {
-    @ObservedObject var m: Model
-    @SwiftUI.State var hoverX = false
-    func target() -> Date? {
-        switch m.displayPhase { case .free(let a, _): return a; case .unlocked(let r, _): return r; default: return nil }
-    }
-    var body: some View {
-        let (title, sub, left, total) = info()
-        HStack(spacing: 14) {
-            Ring(progress: 1 - left / total, size: 22, line: 1.5, arc: 2.5)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(hg(15, .regular)).foregroundColor(ink).monospacedDigit()
-                Text(sub).font(hg(12)).foregroundColor(muted)
-            }
-            Spacer(minLength: 8)
-            if m.canExtend {
-                Button(action: { m.doExtend() }) {
-                    Text("+\(m.cfg.extendMinutes) Minuten").font(hg(13)).foregroundColor(ink)
-                        .padding(.horizontal, 14).frame(height: 28)
-                        .overlay(Capsule().stroke(Color(white: 0.23), lineWidth: 1))
-                }.buttonStyle(.plain)
-            }
-            Button(action: { if let t = target() { m.dismissPill(target: t) } }) {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(hoverX ? ink : dim).frame(width: 24, height: 24)
-                    .background(Circle().fill(hoverX ? Color(white: 0.14) : Color.clear))
-            }.buttonStyle(.plain).onHover { hoverX = $0 }.accessibilityLabel("Ausblenden").help("Bis zur nächsten Erinnerung ausblenden")
-        }
-        .padding(.leading, 18).padding(.trailing, 12).frame(height: 60)
-        .background(Capsule().fill(Color.black))
-        .overlay(Capsule().stroke(Color(white: 0.15), lineWidth: 1))
-        .padding(10)
-    }
-    func info() -> (String, String, Double, Double) {
-        switch m.displayPhase {
-        case .free(let at, _):
-            let left = at.timeIntervalSince(m.now)
-            let extended = m.state.extendedNight != nil && (currentOrNextNight(m.cfg, now: m.now).map { $0.key == m.state.extendedNight } ?? false)
-            let sub = left <= 60 ? "Gleich ist Schluss" : extended ? "Verlängert bis \(hm.string(from: at))" : left <= Double(m.cfg.extendWindowMinutes * 60) ? (m.canExtend ? "Einmal pro Abend verlängerbar" : "Zeit, zum Ende zu kommen") : "Zeit, langsam abzuschließen"
-            return ("Nachtruhe in \(fmtCountdown(left))", sub, left, Double(m.cfg.warnMinutes * 60))
-        case .unlocked(let r, _):
-            let left = r.timeIntervalSince(m.now)
-            return ("Wieder gesperrt in \(fmtCountdown(left))", "Vorzeitig entsperrt", left, Double(m.cfg.freeMinutes * 60))
-        default: return ("", "", 1, 1)
-        }
-    }
-}
-
-struct LockView: View {
-    @ObservedObject var m: Model
-    var main: Bool
-    var body: some View {
-        ZStack {
-            Color.black
-            if main && m.typingStarted { typing } else { resting }
-        }.ignoresSafeArea()
-    }
-    var until: Date { if case .locked(let u) = m.phase { return u }; return m.now }
-    var resting: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            Text("Gute Nacht.").font(hg(64, .light)).foregroundColor(ink)
-            Text("Gesperrt bis \(hm.string(from: until))").font(hg(20)).foregroundColor(muted).padding(.top, 14)
-            Text("Deine Agents arbeiten weiter.").font(hg(15)).foregroundColor(dim).padding(.top, 8)
-            Spacer()
-            if main { Text("Zum vorzeitigen Entsperren einfach lostippen").font(hg(13)).foregroundColor(dim).padding(.bottom, 48) }
-        }
-    }
-    var typing: some View {
-        let w = m.words.isEmpty ? "" : m.words[min(m.index, m.words.count - 1)]
-        let prev = m.index > 0 ? m.words[m.index - 1] : ""
-        let next = m.index + 1 < m.words.count ? m.words[m.index + 1] : ""
-        return VStack(spacing: 0) {
-            Ring(progress: Double(m.index) / Double(max(1, m.words.count)), size: 96).padding(.top, 64)
-            Spacer()
-            HStack(alignment: .firstTextBaseline, spacing: 48) {
-                Text(prev).font(hg(36, .light)).foregroundColor(Color(white: 0.2)).frame(width: 320, alignment: .trailing)
-                ZStack(alignment: .leading) {
-                    Text(w).font(hg(104, .light)).foregroundColor(Color(white: 0.25))
-                    Text(m.typed).font(hg(104, .light)).foregroundColor(ink)
-                }.modifier(Shake(n: CGFloat(m.shake))).animation(.linear(duration: 0.3), value: m.shake)
-                Text(next).font(hg(36, .light)).foregroundColor(dim).frame(width: 320, alignment: .leading)
-            }.lineLimit(1)
-            Text("\(m.index) von \(m.words.count) Wörtern").font(hg(13)).foregroundColor(muted).monospacedDigit().padding(.top, 28)
-            Spacer()
-            Text("Danach \(m.cfg.freeMinutes) Minuten frei · Esc löscht das Wort").font(hg(13)).foregroundColor(dim).padding(.bottom, 48)
-        }
-    }
-}
-struct Shake: GeometryEffect {
-    var n: CGFloat
-    var animatableData: CGFloat { get { n } set { n = newValue } }
-    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 8 * sin(n * .pi * 4), y: 0)) }
-}
-
-struct MenuView: View {
-    @ObservedObject var m: Model
-    var close: () -> Void
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack {
-                if case .free = m.phase, let a = parseHM(m.cfg.start), let b = parseHM(m.cfg.end) { DayDial(start: a, end: b, now: m.now, size: 200) }
-                else { Ring(progress: progress, size: 200) }
-                VStack(spacing: 4) {
-                    Text(centre).font(hg(36, .light)).foregroundColor(ink).monospacedDigit()
-                    Text(caption).font(hg(13)).foregroundColor(muted)
-                }
-            }.frame(maxWidth: .infinity).padding(.top, 8)
-            VStack(alignment: .leading, spacing: 10) {
-                row("Nachtruhe", "\(m.cfg.start)–\(m.cfg.end)", true)
-                row("Entsperren", "\(m.cfg.words) Wörter", false)
-                row("Erinnerung", "\(m.cfg.warnMinutes) Min. vorher", false)
-                ForEach(m.cfg.pending, id: \.field) { p in row("Wartet", "\(p.field) → \(p.value)", false) }
-            }.padding(.top, 24).padding(.bottom, 20)
-            HStack(spacing: 10) {
-                if m.canExtend {
-                    pill("+\(m.cfg.extendMinutes) Minuten", primary: true) { m.doExtend(); close() }
-                }
-                if case .free = m.phase {
-                    pill("Jetzt sperren", primary: !m.canExtend) { m.doLockNow(); close() }
-                }
-            }
-            Text("Einstellen: curfew set … oder ein Agent").font(hg(11)).foregroundColor(dim).padding(.top, 14)
-        }
-        .padding(22).frame(width: 300)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.black))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(white: 0.15), lineWidth: 1))
-        .fixedSize(horizontal: false, vertical: true)
-    }
-    var progress: Double {
-        switch m.phase {
-        case .free(let at, _): return 1 - min(1, at.timeIntervalSince(m.now) / 86400)
-        case .unlocked(let r, _): return 1 - r.timeIntervalSince(m.now) / Double(m.cfg.freeMinutes * 60)
-        default: return 1
-        }
-    }
-    var centre: String {
-        switch m.phase {
-        case .free(let at, _): return fmtCountdown(at.timeIntervalSince(m.now)).split(separator: ":").count == 3 ? String(fmtCountdown(at.timeIntervalSince(m.now)).dropLast(3)) : fmtCountdown(at.timeIntervalSince(m.now))
-        case .unlocked(let r, _): return fmtCountdown(r.timeIntervalSince(m.now))
-        case .locked(let u): return hm.string(from: u)
-        case .off: return "aus"
-        }
-    }
-    var caption: String {
-        switch m.phase {
-        case .free: return "bis Nachtruhe"
-        case .unlocked: return "bis zur Sperre"
-        case .locked: return "gesperrt bis"
-        case .off: return "curfew ist aus"
-        }
-    }
-    func row(_ a: String, _ b: String, _ on: Bool) -> some View {
-        HStack(spacing: 10) {
-            Rectangle().fill(on ? ink : dim).frame(width: 14, height: 3)
-            Text(a).font(hg(14)).foregroundColor(ink)
-            Spacer()
-            Text(b).font(hg(14)).foregroundColor(muted).monospacedDigit()
-        }
-    }
-    func pill(_ t: String, primary: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(t).font(hg(14)).foregroundColor(primary ? .black : ink).frame(maxWidth: .infinity).frame(height: 34)
-                .background(Capsule().fill(primary ? ink : Color.clear))
-                .overlay(Capsule().stroke(primary ? Color.clear : Color(white: 0.23), lineWidth: 1))
-        }.buttonStyle(.plain)
-    }
-}
-
 // MARK: - Windows
 
 /// A non-activating panel takes the keyboard even when macOS refuses to activate a background app.
 final class KeyWindow: NSPanel {
-    var onKey: ((NSEvent) -> Void)?
+    var onKey: ((NSEvent) -> Bool)?  // true = done with it
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
-    override func keyDown(with e: NSEvent) { onKey?(e) }
+    override func keyDown(with e: NSEvent) { if onKey?(e) != true { super.keyDown(with: e) } }
     override func performKeyEquivalent(with e: NSEvent) -> Bool { true } // swallow ⌘-shortcuts (no paste, no quit)
+}
+
+/// Second line of defence for the pointer: hiding it needs the app in front, a cursor area doesn't.
+final class PointerlessView: NSHostingView<LockView> {
+    static let none = NSCursor(image: NSImage(size: NSSize(width: 1, height: 1), flipped: false) { _ in true }, hotSpot: .zero)
+    override func resetCursorRects() { addCursorRect(bounds, cursor: Self.none) }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -346,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var pill: NSPanel?
     var dims: [NSWindow] = []
     var shields: [KeyWindow] = []
+    var shieldsSince = Date.distantPast
     var timer: Timer?
     /// After a login or restart, a running night locks only after this grace period, so a broken lock can never trap anyone.
     /// Counted from the start of the app: never `lazy`, or the grace begins with the first lock and delays it.
@@ -380,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.level = .popUpMenu; p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         p.becomesKeyOnlyIfNeeded = true; p.hidesOnDeactivate = false
         p.contentView = host
-        p.onKey = { [weak self] e in if e.keyCode == 53 { self?.closeMenu() } }
+        p.onKey = { [weak self] e in if e.keyCode == 53 { self?.closeMenu(); return true }; return false } // the rest, like Tab, goes to the buttons
         let btnFrame = status.button?.window?.frame
         let scr = (opts.testDisplay != nil ? screens.first : nil) ?? btnFrame.flatMap { f in NSScreen.screens.first { $0.frame.contains(NSPoint(x: f.midX, y: f.midY)) } } ?? NSScreen.main ?? NSScreen.screens[0]
         let vis = scr.visibleFrame
@@ -407,9 +209,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// display came, went or changed size, or the lock tears itself down and up forever (flicker).
     @objc func screensChanged() {
         guard screenLayout() != builtFor else { return }
+        rebuilding = !shields.isEmpty; defer { rebuilding = false }
         tearDownShields(); tearDownDims(); update()
     }
     var builtFor: [String] = []
+    var rebuilding = false
     func screenLayout() -> [String] {
         screens.map { "\(($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0) \(NSStringFromRect($0.frame))" }.sorted()
     }
@@ -424,13 +228,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func update() {
         model.tick()
         var p = model.phase
-        if case .locked = p, Date() < graceUntil { p = .free(lockAt: model.now.addingTimeInterval(graceUntil.timeIntervalSinceNow), warn: true) }
+        model.grace = false
+        if case .locked = p, Date() < graceUntil { model.grace = true; p = .free(lockAt: model.now.addingTimeInterval(graceUntil.timeIntervalSinceNow), warn: true) }
         model.displayPhase = p
         // menu bar
         var title = ""
         switch p {
-        case .free(let at, let warn): if warn { title = " " + fmtCountdown(at.timeIntervalSince(model.now)) }
-        case .unlocked(let r, let end): if r < end { title = " " + fmtCountdown(r.timeIntervalSince(model.now)) }
+        case .free(let at, let warn): if warn { title = " " + fmtCountdown(at.timeIntervalSince(model.now), seconds: false) }
+        case .unlocked(let r, let end): if r < end { title = " " + fmtCountdown(r.timeIntervalSince(model.now), seconds: false) }
         default: break
         }
         if status.button?.title != title { status.button?.title = title }
@@ -447,27 +252,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let a = lockAt { let left = a.timeIntervalSince(model.now); let d = Double(max(1, model.cfg.dimSeconds)); if left < d { dimAlpha = CGFloat(0.65 * (1 - left / d)) } }
         setDim(dimAlpha)
         // shield
-        if case .locked = p { showShields() } else { tearDownShields() }
+        if case .locked = p { showShields() } else { tearDownShields(morning: true) }
     }
 
-    // pill
+    // pill: as wide as its text, arrives from just above
+    var pillFrame = NSRect.zero
+    var pillShown = false
     func showPillPanel() {
         guard let scr = screens.first else { return }
         if pill == nil {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-            p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
+            p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false; p.alphaValue = 0
             p.level = .statusBar; p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             p.hidesOnDeactivate = false; p.isMovable = false
-            let v = NSHostingView(rootView: PillView(m: model)); p.contentView = v
+            p.contentView = NSHostingView(rootView: PillView(m: model))
             pill = p
         }
-        let size = NSSize(width: model.canExtend ? 450 : 360, height: 80)
-        let f = scr.visibleFrame
+        let p = pill!, size = p.contentView!.fittingSize, f = scr.visibleFrame
         let frame = NSRect(x: f.maxX - size.width - 8, y: f.maxY - size.height - 4, width: size.width, height: size.height)
-        if pill!.frame != frame { pill!.setFrame(frame, display: true) }
-        if !pill!.isVisible { pill!.orderFrontRegardless(); model.store.log("pill_shown") }
+        if pillShown {
+            if frame != pillFrame { pillFrame = frame; p.setFrame(frame, display: true) }
+            return
+        }
+        pillShown = true; pillFrame = frame
+        p.setFrame(reduceMotion ? frame : frame.offsetBy(dx: 0, dy: 8), display: true); p.orderFrontRegardless()
+        fade(p, to: 1, Motion.arrive) { if self.pillShown { p.setFrame(self.pillFrame, display: true) } }
+        if !reduceMotion { p.animator().setFrame(frame, display: true) }
+        model.store.log("pill_shown"); announce(model.pillSpoken)
     }
-    func hidePill() { pill?.orderOut(nil) }
+    func hidePill() {
+        guard pillShown, let p = pill else { return }
+        pillShown = false
+        fade(p, to: 0, Motion.quick) { if !self.pillShown { p.orderOut(nil) } }
+    }
+    /// Fading is all that ever happens to a window; Reduce motion keeps it, because nothing moves.
+    func fade(_ w: NSWindow, to alpha: CGFloat, _ seconds: Double, then: @escaping () -> Void = {}) {
+        NSAnimationContext.runAnimationGroup({ c in
+            c.duration = seconds; c.timingFunction = CAMediaTimingFunction(name: .easeOut); w.animator().alphaValue = alpha
+        }, completionHandler: then)
+    }
 
     // dim
     func setDim(_ a: CGFloat) {
@@ -492,28 +315,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.store.log("shield_up")
             builtFor = screenLayout()
             let kiosk = opts.testDisplay == nil
+            // From the dimmed screen to black; when a display came or went during the lock, black at once.
+            let from = rebuilding ? 1 : dims.first?.alphaValue ?? 0
+            shieldsSince = Date()
             for (i, s) in screens.enumerated() {
                 let w = KeyWindow(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
                 w.becomesKeyOnlyIfNeeded = false; w.hidesOnDeactivate = false
                 w.backgroundColor = .black; w.isOpaque = true
                 w.level = kiosk ? NSWindow.Level(rawValue: Int(CGShieldingWindowLevel())) : .statusBar
                 w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-                w.contentView = NSHostingView(rootView: LockView(m: model, main: i == 0))
+                w.contentView = PointerlessView(rootView: LockView(m: model, main: i == 0))
+                w.alphaValue = from // it takes keys and clicks from the first moment, only the black comes slowly
                 w.setFrame(s.frame, display: true)
                 w.onKey = { [weak self] e in
-                    guard let self else { return }
-                    self.model.key(e.characters ?? "", isBackspace: e.keyCode == 51, isEscape: e.keyCode == 53)
+                    self?.model.key(e.characters ?? "", isBackspace: e.keyCode == 51, isEscape: e.keyCode == 53)
+                    return true
                 }
                 shields.append(w)
             }
-            tearDownDims(); hidePill(); closeMenu()
+            for w in shields { w.orderFrontRegardless(); if from < 1 { fade(w, to: 1, Motion.night) } }
+            tearDownDims(); hidePill(); closeMenu(); hidePointer(true)
+            announce("Gute Nacht. Nachtruhe bis \(model.nightEnds). Zum vorzeitigen Entsperren einfach lostippen.")
         }
         if opts.testDisplay == nil {
             if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
             let want: NSApplication.PresentationOptions = [.hideDock, .hideMenuBar, .disableProcessSwitching, .disableForceQuit, .disableSessionTermination, .disableHideApplication, .disableAppleMenu]
             if NSApp.presentationOptions != want { NSApp.presentationOptions = want }
         }
-        for w in shields { if !w.isVisible { w.orderFrontRegardless() } }
+        for w in shields {
+            if !w.isVisible { w.orderFrontRegardless() }
+            if w.alphaValue < 1, Date().timeIntervalSince(shieldsSince) > 2 * Motion.night { w.alphaValue = 1 } // black even if the animation got lost
+        }
         if opts.testDisplay == nil, let first = shields.first, !first.isKeyWindow { first.makeKeyAndOrderFront(nil) }
         // Stage tests type through a file, so they never take the user's keyboard focus.
         if opts.testDisplay != nil {
@@ -524,11 +356,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
     }
-    func tearDownShields() {
+    /// `morning`: the black fades away. Keys, clicks, Dock and menu bar are back at once.
+    func tearDownShields(morning: Bool = false) {
         guard !shields.isEmpty else { return }
-        shields.forEach { $0.orderOut(nil) }; shields = []
+        let leaving = shields; shields = []
         if opts.testDisplay == nil { NSApp.presentationOptions = [] }
+        hidePointer(false)
+        for w in leaving {
+            w.ignoresMouseEvents = true
+            if morning { fade(w, to: 0, Motion.morning) { w.orderOut(nil) } } else { w.orderOut(nil) }
+        }
         model.store.log("shield_down")
+    }
+    var pointerHidden = false
+    /// There is nothing to click on the lock screen, so no pointer lies on its words.
+    func hidePointer(_ hide: Bool) {
+        guard opts.testDisplay == nil, hide != pointerHidden else { return }
+        pointerHidden = hide; hide ? NSCursor.hide() : NSCursor.unhide()
     }
 
     func ringIcon(_ part: CGFloat) -> NSImage {

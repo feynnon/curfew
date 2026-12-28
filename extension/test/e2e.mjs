@@ -90,7 +90,7 @@ await page.bringToFront();
 await page.mouse.move(300, 300);
 await page.waitForTimeout(1500);
 let s = await status();
-check("budget bar shows on feed", !!s.badge && /^Feed heute: noch \d+:\d\d Min\. · \d+ Beiträge$/.test(s.badge), s.badge);
+check("budget bar shows on feed", !!s.badge && /^Feed heute: noch \d+ min( \d\d s)? · \d+ Beiträge$/.test(s.badge), s.badge);
 check("feed: right-hand rail (puzzles, suggestions, ads) hidden, left rail stays", await page.evaluate(() =>
   getComputedStyle(document.getElementById("right-rail")).visibility === "hidden" && getComputedStyle(document.getElementById("left-rail")).visibility === "visible"));
 check("budget bar sits directly above the feed list", await page.evaluate(() => document.getElementById("lfl-bar").nextElementSibling?.matches('[data-testid="mainFeed"]')));
@@ -240,7 +240,7 @@ const pop = await ctx.newPage();
 await pop.setViewportSize({ width: 340, height: 300 });
 await pop.goto(`chrome-extension://${extId}/options.html`);
 await pop.waitForTimeout(600);
-check("popup shows timer", /^\d+:\d\dMin\.$/.test((await pop.textContent("#timer")).trim()), await pop.textContent("#timer"));
+check("popup shows timer", /^\d+ min( \d\d s)?$/.test((await pop.textContent("#timer")).trim()), await pop.textContent("#timer"));
 await pop.screenshot({ path: path.join(outDir, "5-popup-open.png") });
 await pop.click("#toggle");
 await pop.waitForTimeout(600);
@@ -328,7 +328,7 @@ check("self-check: no problem reported on intact pages", JSON.stringify((await g
     return t && { text: t.textContent, inMasthead: !!t.closest("#masthead #start"), idle: t.classList.contains("yfl-idle"), line: !!document.getElementById("yfl-line")?.checkVisibility() };
   });
   let tm = await timer();
-  check("YT budget: timer next to the logo shows 60 min", tm?.text === "Noch 60:00" && tm.inMasthead && tm.line, JSON.stringify(tm));
+  check("YT budget: timer next to the logo shows 60 min", tm?.text === "Noch 1 h" && tm.inMasthead && tm.line, JSON.stringify(tm));
   check("YT budget: timer dimmed while nothing plays", tm?.idle === true);
   await yw.waitForTimeout(3000);
   check("YT budget: no time counted while no video plays", !((await getStore()).ytState?.usedMs > 0), JSON.stringify((await getStore()).ytState));
@@ -356,7 +356,7 @@ check("self-check: no problem reported on intact pages", JSON.stringify((await g
   const pop = await ctx.newPage();
   await pop.goto(`chrome-extension://${extId}/options.html`);
   await pop.waitForTimeout(600);
-  check("YT budget: popup shows YouTube time left", /^59:\d\dMin\.$/.test(await pop.textContent("#ytTimer")) && (await pop.textContent("#yt h1")) === "YouTube heute", await pop.textContent("#ytTimer"));
+  check("YT budget: popup shows YouTube time left", /^(1 h|60 min|59 min)$/.test(await pop.textContent("#ytTimer")) && (await pop.textContent("#yt h1")) === "YouTube heute", await pop.textContent("#ytTimer"));
   await pop.close();
 
   // Nearly used up: 2 s left.

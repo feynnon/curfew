@@ -15,22 +15,50 @@
     }
   };
   let night = null;
+  let nachtruhe = null; // "21:45-06:00"
   const yt = location.hostname.includes("youtube");
   const site = yt ? "YouTube" : "LinkedIn";
   // LinkedIn: only the feed closes at night; messages, profiles, jobs and search stay open
   // (agents use them at night). YouTube closes entirely.
   const blocks = () => yt || /^\/(feed\/?)?$/.test(location.pathname);
 
+  // The ring around the words: how much of the night is over (Views.swift, LockView).
+  function ring() {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 460 460");
+    svg.setAttribute("aria-hidden", "true");
+    for (const _ of "to") {
+      const c = document.createElementNS(NS, "circle");
+      for (const [k, v] of Object.entries({ cx: 230, cy: 230, r: 228, pathLength: 100 })) c.setAttribute(k, v);
+      svg.append(c);
+    }
+    return svg;
+  }
+  // The night began at the Nachtruhe's start; locked by hand before that, the arc waits at 0.
+  function over() {
+    const [start, end] = (nachtruhe || "").split("-").map((t) => t.split(":").reduce((h, m) => h * 60 + +m, 0));
+    const until = Date.parse(night.until);
+    if (!until || !Number.isFinite(end - start)) return 0;
+    const length = (((end - start + 1440) % 1440) || 1440) * 60000;
+    return Math.min(1, Math.max(0, 1 - (until - Date.now()) / length));
+  }
+
   function card() {
     let c = document.getElementById("cfw-night");
     if (!c) {
       c = Object.assign(document.createElement("section"), { id: "cfw-night" });
       c.setAttribute("role", "status");
-      c.append(
+      const words = document.createElement("div");
+      words.append(
         Object.assign(document.createElement("h2"), { textContent: LFL.t("nightTitle") }),
         Object.assign(document.createElement("p"), { textContent: LFL.t("nightText", site, night.until_hm || "") })
       );
+      c.append(ring(), words);
     }
+    const arc = c.querySelector("circle + circle");
+    const dash = `${(over() * 100).toFixed(2)} 200`;
+    if (arc && arc.getAttribute("stroke-dasharray") !== dash) arc.setAttribute("stroke-dasharray", dash);
     if (document.body && c.parentElement !== document.body) document.body.append(c);
   }
 
@@ -66,6 +94,7 @@
     if (area !== "local" || !alive()) return;
     if (changes.curfew) {
       night = changes.curfew.newValue?.night || null;
+      nachtruhe = changes.curfew.newValue?.nachtruhe;
       document.getElementById("cfw-night")?.remove(); // "until" may have changed
     }
     // Language: the page script (content.js / youtube.js) switches LFL's language in its own listener
@@ -80,6 +109,7 @@
     .catch(() => ({}))
     .then(({ curfew, settings } = {}) => {
       night = curfew?.night || null;
+      nachtruhe = curfew?.nachtruhe;
       LFL.setLang(settings?.lang);
       timer = setInterval(render, 1000); // also ends the night on time without a message
       render();

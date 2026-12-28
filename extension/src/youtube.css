@@ -95,14 +95,15 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"],
 }
 
 /* 4. Daily watch budget (youtube.js). A thin line across the very top of the window fills up with the
-   time used; next to the YouTube logo a timer shows what's left (dimmed while nothing plays, red in the
-   last 5 minutes). Used up: everything in <body> but the notice is hidden, whatever YouTube calls it. */
+   time used; next to the YouTube logo a pill shows what's left (muted while nothing plays, white in the
+   last 5 minutes). Used up: everything in <body> but the notice is hidden, whatever YouTube calls it.
+   Colours are tokens (docs/design-system/tokens.json); lines marked "page" take YouTube's own. */
 #yfl-line {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 4px;
+  height: 3px;
   z-index: 2147483647;
   background: rgba(127, 127, 127, 0.18);
   pointer-events: none;
@@ -111,30 +112,24 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"],
   display: block;
   height: 100%;
   width: 0;
-  background: #1d6b4f;
+  background: #8a8a8a; /* the one grey that shows on YouTube's white and on its black */
   transition: width 0.9s linear;
-}
-#yfl-line.yfl-low > span {
-  background: #c5221f;
 }
 #yfl-timer {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin-left: 14px;
-  padding: 6px 14px 6px 12px;
+  gap: 8px;
+  margin-left: 16px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid #3a3a3a;
   border-radius: 999px;
-  background: #1d6b4f;
-  color: #ffffff;
-  font: 600 15px/20px Roboto, Arial, sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  background: #000000;
+  color: #ededed;
+  font: 400 15px/20px "Host Grotesk", Roboto, Arial, sans-serif;
   white-space: nowrap;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: background-color 0.3s, opacity 0.3s;
 }
-/* Playing: a small play mark; nothing playing: pause mark and slightly muted. */
+/* Playing: a small play mark; nothing playing: pause mark, muted. */
 #yfl-timer::before {
   content: "";
   width: 0;
@@ -144,7 +139,7 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"],
   border-color: transparent transparent transparent currentColor;
 }
 #yfl-timer.yfl-idle {
-  opacity: 0.8;
+  color: #8a8a8a;
 }
 #yfl-timer.yfl-idle::before {
   width: 3px;
@@ -153,8 +148,9 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"],
   border-color: currentColor;
 }
 #yfl-timer.yfl-low {
-  background: #c5221f;
-  opacity: 1;
+  border-color: #ededed;
+  background: #ededed;
+  color: #000000;
 }
 #yfl-timer.yfl-floating {
   position: fixed;
@@ -168,6 +164,7 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"],
 html.yfl-blocked,
 html.yfl-blocked body {
   overflow: hidden !important;
+  background: #000000 !important;
 }
 html.yfl-blocked body > :not(#yfl-block) {
   display: none !important;
@@ -176,28 +173,34 @@ html.yfl-blocked body > :not(#yfl-block) {
   display: none;
 }
 html.yfl-blocked #yfl-block {
-  display: block;
-  max-width: 520px;
-  margin: 22vh auto 0;
-  padding: 0 24px;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  background: #000000;
+  color: #8a8a8a;
+  font: 400 20px/28px "Host Grotesk", Roboto, Arial, sans-serif;
   text-align: center;
-  color: #606060;
-  font: 400 16px/1.5 Roboto, Arial, sans-serif;
 }
 #yfl-block h2 {
-  margin: 0 0 8px;
-  color: #0f0f0f;
-  font: 500 24px/1.3 Roboto, Arial, sans-serif;
+  margin: 0;
+  max-width: 12em;
+  color: #ededed;
+  font: 300 clamp(40px, 8vw, 64px)/1.1 "Host Grotesk", Roboto, Arial, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 #yfl-block p {
   margin: 0;
+  max-width: 520px;
+  text-wrap: balance;
 }
-html[dark].yfl-blocked body {
-  background: #0f0f0f !important;
-}
-html[dark] #yfl-block {
-  color: #aaaaaa;
-}
-html[dark] #yfl-block h2 {
-  color: #f1f1f1;
+@media (prefers-reduced-motion: reduce) {
+  #yfl-line > span {
+    transition: none;
+  }
 }

@@ -332,8 +332,30 @@ public struct Clock {
     public func now() -> Date { Date().addingTimeInterval(offset) }
 }
 
-public func fmtCountdown(_ s: TimeInterval) -> String {
-    let t = max(0, Int(s.rounded(.up)))
-    if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) }
-    return String(format: "%d:%02d", t / 60, t % 60)
+// MARK: - Durations
+
+/// A colon only ever means a time of day (06:00). A duration carries its units, so "3 min 18 s" can't be
+/// taken for "3 h 18 min". Seconds only in the last 5 minutes; above that it rounds up to whole minutes.
+public func durationParts(_ s: TimeInterval, seconds: Bool = true) -> [(value: String, unit: String)] {
+    let t = max(0, Int(s.rounded(.up))), minutes = (t + 59) / 60
+    if minutes >= 60 { return [("\(minutes / 60)", "h")] + (minutes % 60 > 0 ? [("\(minutes % 60)", "min")] : []) }
+    if t < 60 { return [("\(t)", "s")] }
+    if t > 300 || !seconds { return [("\(minutes)", "min")] }
+    return [("\(t / 60)", "min"), (String(format: "%02d", t % 60), "s")]
+}
+public func fmtCountdown(_ s: TimeInterval, seconds: Bool = true) -> String {
+    durationParts(s, seconds: seconds).map { "\($0.value) \($0.unit)" }.joined(separator: " ")
+}
+/// The same for VoiceOver: "7 Stunden 42 Minuten".
+public func spokenDuration(_ s: TimeInterval) -> String {
+    let names = ["h": ("Stunde", "Stunden"), "min": ("Minute", "Minuten"), "s": ("Sekunde", "Sekunden")]
+    return durationParts(s).map { p in let n = Int(p.value)!; return "\(n) \(n == 1 ? names[p.unit]!.0 : names[p.unit]!.1)" }.joined(separator: " ")
+}
+
+/// The night that runs now: when it began (also by "Jetzt sperren") and when it ends. Unlike the phase it doesn't
+/// end when the screen is free early: the ring and "Nachtruhe bis 06:00" show the night, not the lock.
+public func runningNight(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> (start: Date, end: Date)? {
+    guard cfg.enabled, let n = currentOrNextNight(cfg, now: now, cal: cal) else { return nil }
+    let start = min(lockStart(cfg, state, n), manualStart(state, n) ?? .distantFuture)
+    return now >= start ? (start, n.end) : nil
 }

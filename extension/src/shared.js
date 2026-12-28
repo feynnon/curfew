@@ -52,10 +52,17 @@ var LFL = (() => {
     return { mode: leftMs > 0 ? "open" : "done", leftMs, limitMs, usedMs: st.usedMs };
   };
 
-  const fmt = (ms) => {
+  // Durations as in the app (Core.swift, durationParts): always with a unit, never a colon, which only
+  // means a time of day. Whole minutes, seconds only in the last 5.
+  const parts = (ms) => {
     const s = Math.max(0, Math.ceil(ms / 1000));
-    return `${Math.floor(s / 60)}:${pad(s % 60)}`;
+    const m = Math.ceil(s / 60);
+    if (m >= 60) return [[Math.floor(m / 60), "h"], ...(m % 60 ? [[m % 60, "min"]] : [])];
+    if (s < 60) return [[s, "s"]];
+    if (s > 300) return [[m, "min"]];
+    return [[Math.floor(s / 60), "min"], [pad(s % 60), "s"]];
   };
+  const fmt = (ms) => parts(ms).map((p) => p.join(" ")).join(" ");
 
   // Self-check: the page scripts report when a site changed so much that a protection no longer
   // takes hold the normal way (id -> message; null = fine). Popup and toolbar icon show open problems
@@ -98,5 +105,5 @@ var LFL = (() => {
   const nightActive = (n) => !!(n && n.active && (!n.until || Date.parse(n.until) > Date.now()));
   const curfewConnected = (c) => !!(c && c.connected && Date.now() - c.at < 5 * 60000);
 
-  return { DEFAULTS, nightActive, curfewConnected, today, freshState, normState, effectiveLimits, isExhausted, summary, normYt, ytSummary, fmt, reportHealth, t, setLang, getLang };
+  return { DEFAULTS, nightActive, curfewConnected, today, freshState, normState, effectiveLimits, isExhausted, summary, normYt, ytSummary, parts, fmt, reportHealth, t, setLang, getLang };
 })();
