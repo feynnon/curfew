@@ -1,0 +1,300 @@
+import Foundation
+
+// MARK: - Config
+
+public struct Config: Codable, Equatable {
+    public var enabled: Bool = true
+    public var start: String = "21:45"      // Nachtruhe start, local time
+    public var end: String = "06:00"        // Nachtruhe end
+    public var words: Int = 400             // words to type for an early unlock
+    public var freeMinutes: Int = 30        // free time after typing
+    public var warnMinutes: Int = 30        // countdown pill shows this long before
+    public var extendMinutes: Int = 5       // the once-per-evening extension
+    public var extendWindowMinutes: Int = 5 // offered only in the last N minutes
+    public var dimSeconds: Int = 60         // screen dims this long before the lock
+    public var pending: [Pending] = []      // loosening changes, waiting 24 h
+
+    public init() {}
+
+    public struct Pending: Codable, Equatable {
+        public var field: String
+        public var value: String
+        public var effectiveAt: Date
+    }
+}
+
+public let looseningDelay: TimeInterval = 24 * 3600
+
+public func parseHM(_ s: String) -> Int? {
+    let p = s.split(separator: ":")
+    guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]), (0..<24).contains(h), (0..<60).contains(m) else { return nil }
+    return h * 60 + m
+}
+public func fmtHM(_ m: Int) -> String { String(format: "%02d:%02d", (m / 60) % 24, m % 60) }
+
+// Offsets from noon, so a night block that crosses midnight compares in order.
+func noonOffset(_ m: Int) -> Int { (m - 720 + 1440) % 1440 }
+
+public enum Strictness { case tighter, looser, same }
+
+/// Is changing `field` from `old` to `new` stricter (applies now) or looser (waits 24 h)?
+public func compare(field: String, old: String, new: String) -> Strictness? {
+    if old == new { return .same }
+    switch field {
+    case "start":
+        guard let o = parseHM(old), let n = parseHM(new) else { return nil }
+        return noonOffset(n) < noonOffset(o) ? .tighter : .looser
+    case "end":
+        guard let o = parseHM(old), let n = parseHM(new) else { return nil }
+        return noonOffset(n) > noonOffset(o) ? .tighter : .looser
+    case "words", "warnMinutes", "dimSeconds":
+        guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
+        if field == "words" && n < 1 { return nil }
+        return n > o ? .tighter : .looser
+    case "freeMinutes", "extendMinutes", "extendWindowMinutes":
+        guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
+        return n < o ? .tighter : .looser
+    case "enabled":
+        guard let o = Bool(old), let n = Bool(new) else { return nil }
+        return (n && !o) ? .tighter : .looser
+    default: return nil
+    }
+}
+
+public let settableFields = ["start", "end", "words", "freeMinutes", "warnMinutes", "extendMinutes", "extendWindowMinutes", "dimSeconds", "enabled"]
+
+extension Config {
+    public func get(_ f: String) -> String? {
+        switch f {
+        case "start": return start
+        case "end": return end
+        case "words": return String(words)
+        case "freeMinutes": return String(freeMinutes)
+        case "warnMinutes": return String(warnMinutes)
+        case "extendMinutes": return String(extendMinutes)
+        case "extendWindowMinutes": return String(extendWindowMinutes)
+        case "dimSeconds": return String(dimSeconds)
+        case "enabled": return String(enabled)
+        default: return nil
+        }
+    }
+    public mutating func setRaw(_ f: String, _ v: String) {
+        switch f {
+        case "start": start = v
+        case "end": end = v
+        case "words": words = Int(v) ?? words
+        case "freeMinutes": freeMinutes = Int(v) ?? freeMinutes
+        case "warnMinutes": warnMinutes = Int(v) ?? warnMinutes
+        case "extendMinutes": extendMinutes = Int(v) ?? extendMinutes
+        case "extendWindowMinutes": extendWindowMinutes = Int(v) ?? extendWindowMinutes
+        case "dimSeconds": dimSeconds = Int(v) ?? dimSeconds
+        case "enabled": enabled = Bool(v) ?? enabled
+        default: break
+        }
+    }
+}
+
+public enum SetResult: Equatable {
+    case applied
+    case pending(Date)
+    case unchanged
+    case invalid(String)
+}
+
+/// The ratchet. Stricter applies now; looser waits 24 h (and never lands inside a running block).
+public func requestChange(_ cfg: inout Config, field: String, value: String, now: Date) -> SetResult {
+    guard settableFields.contains(field), let old = cfg.get(field) else { return .invalid("Unbekannte Einstellung: \(field)") }
+    guard let kind = compare(field: field, old: old, new: value) else { return .invalid("Ungültiger Wert für \(field): \(value)") }
+    switch kind {
+    case .same:
+        cfg.pending.removeAll { $0.field == field }
+        return .unchanged
+    case .tighter:
+        cfg.setRaw(field, value)
+        cfg.pending.removeAll { $0.field == field }
+        return .applied
+    case .looser:
+        let at = now.addingTimeInterval(looseningDelay)
+        cfg.pending.removeAll { $0.field == field }
+        cfg.pending.append(.init(field: field, value: value, effectiveAt: at))
+        return .pending(at)
+    }
+}
+
+/// Applies pending changes that are due, but never while a block is running or about to.
+public func applyDuePending(_ cfg: inout Config, state: State, now: Date, cal: Calendar = .current) -> Bool {
+    let due = cfg.pending.filter { $0.effectiveAt <= now }
+    if due.isEmpty { return false }
+    switch phase(cfg, state, now: now, cal: cal) {
+    case .free: break
+    default: return false
+    }
+    for p in due { cfg.setRaw(p.field, p.value) }
+    cfg.pending.removeAll { $0.effectiveAt <= now }
+    return true
+}
+
+// MARK: - State
+
+public struct State: Codable, Equatable {
+    public var unlockUntil: Date? = nil       // early unlock: free until
+    public var extendedNight: String? = nil   // night key that used its +5
+    public var manualLockStart: Date? = nil   // "Jetzt sperren": block started early
+    public init() {}
+}
+
+// MARK: - Schedule
+
+public struct Night: Equatable {
+    public var key: String
+    public var start: Date   // scheduled start (no extension)
+    public var end: Date
+}
+
+func dayKey(_ d: Date, _ cal: Calendar) -> String {
+    let c = cal.dateComponents([.year, .month, .day], from: d)
+    return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+}
+
+func at(_ minutes: Int, on day: Date, _ cal: Calendar) -> Date {
+    let d0 = cal.startOfDay(for: day)
+    return cal.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: d0)!
+}
+
+/// The night that is running now, or else the next one.
+public func currentOrNextNight(_ cfg: Config, now: Date, cal: Calendar = .current) -> Night? {
+    guard let s = parseHM(cfg.start), let e = parseHM(cfg.end) else { return nil }
+    let today = cal.startOfDay(for: now)
+    for offset in -1...1 {
+        let day = cal.date(byAdding: .day, value: offset, to: today)!
+        let start = at(s, on: day, cal)
+        var end = at(e, on: day, cal)
+        if end <= start { end = cal.date(byAdding: .day, value: 1, to: end)! }
+        if now < end { return Night(key: dayKey(day, cal), start: start, end: end) }
+    }
+    return nil
+}
+
+public enum Phase: Equatable {
+    case off
+    /// free; lock at `lockAt`. `warn` = the countdown is showing.
+    case free(lockAt: Date, warn: Bool)
+    /// free after an early unlock; locks again at `relockAt`.
+    case unlocked(relockAt: Date, end: Date)
+    case locked(until: Date)
+}
+
+public func lockStart(_ cfg: Config, _ state: State, _ n: Night) -> Date {
+    var s = n.start
+    if state.extendedNight == n.key { s = s.addingTimeInterval(TimeInterval(cfg.extendMinutes * 60)) }
+    return s
+}
+
+/// A "Jetzt sperren" counts for the night it was pressed for (within 24 h before its start).
+func manualStart(_ state: State, _ n: Night) -> Date? {
+    guard let m = state.manualLockStart, m > n.start.addingTimeInterval(-86400), m < n.end else { return nil }
+    return m
+}
+
+public func phase(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> Phase {
+    guard cfg.enabled, let n = currentOrNextNight(cfg, now: now, cal: cal) else { return .off }
+    var start = lockStart(cfg, state, n)
+    if let m = manualStart(state, n) { start = min(start, m) }
+    if now < start {
+        let warn = now >= start.addingTimeInterval(TimeInterval(-cfg.warnMinutes * 60))
+        return .free(lockAt: start, warn: warn)
+    }
+    if let u = state.unlockUntil, u > now, u > start {
+        return .unlocked(relockAt: min(u, n.end), end: n.end)
+    }
+    return .locked(until: n.end)
+}
+
+public enum ExtendResult: Equatable { case ok(Date), notNow(String), used }
+
+public func extend(_ cfg: Config, _ state: inout State, now: Date, cal: Calendar = .current) -> ExtendResult {
+    guard case .free(let lockAt, _) = phase(cfg, state, now: now, cal: cal), let n = currentOrNextNight(cfg, now: now, cal: cal) else {
+        return .notNow("Gerade läuft keine Sperre an.")
+    }
+    if state.extendedNight == n.key { return .used }
+    if manualStart(state, n) != nil { return .notNow("Die Sperre wurde von Hand gestartet.") }
+    let window = TimeInterval(cfg.extendWindowMinutes * 60)
+    if lockAt.timeIntervalSince(now) > window { return .notNow("Nur in den letzten \(cfg.extendWindowMinutes) Minuten möglich.") }
+    state.extendedNight = n.key
+    return .ok(lockStart(cfg, state, n))
+}
+
+/// "Jetzt sperren": the night starts now. Always allowed (it is stricter).
+public func lockNow(_ cfg: Config, _ state: inout State, now: Date, cal: Calendar = .current) -> Date? {
+    guard cfg.enabled, currentOrNextNight(cfg, now: now, cal: cal) != nil else { return nil }
+    state.manualLockStart = now
+    state.unlockUntil = nil
+    if case .locked(let until) = phase(cfg, state, now: now, cal: cal) { return until }
+    return nil
+}
+
+public func earlyUnlock(_ cfg: Config, _ state: inout State, now: Date) {
+    state.unlockUntil = now.addingTimeInterval(TimeInterval(cfg.freeMinutes * 60))
+}
+
+// MARK: - Storage
+
+public struct Store {
+    public let dir: URL
+    public init(dir: URL? = nil) {
+        if let d = dir { self.dir = d }
+        else if let env = ProcessInfo.processInfo.environment["CURFEW_DIR"] { self.dir = URL(fileURLWithPath: env) }
+        else { self.dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/curfew") }
+    }
+    var configURL: URL { dir.appendingPathComponent("config.json") }
+    var stateURL: URL { dir.appendingPathComponent("state.json") }
+    public var eventsURL: URL { dir.appendingPathComponent("events.ndjson") }
+    public var lockURL: URL { dir.appendingPathComponent(".lock") }
+
+    static let enc: JSONEncoder = { let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; e.dateEncodingStrategy = .iso8601; return e }()
+    static let dec: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }()
+
+    public func loadConfig() -> Config {
+        guard let d = try? Data(contentsOf: configURL), let c = try? Store.dec.decode(Config.self, from: d) else { return Config() }
+        return c
+    }
+    public func loadState() -> State {
+        guard let d = try? Data(contentsOf: stateURL), let s = try? Store.dec.decode(State.self, from: d) else { return State() }
+        return s
+    }
+    public func save(_ c: Config) throws { try write(Store.enc.encode(c), configURL) }
+    public func save(_ s: State) throws { try write(Store.enc.encode(s), stateURL) }
+    func write(_ d: Data, _ u: URL) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try d.write(to: u, options: .atomic)
+    }
+    public func log(_ event: String, _ extra: [String: String] = [:]) {
+        var o = extra; o["event"] = event; o["at"] = ISO8601DateFormatter().string(from: Date())
+        guard let d = try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]) else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let h = try? FileHandle(forWritingTo: eventsURL) { h.seekToEndOfFile(); h.write(d + Data("\n".utf8)); try? h.close() }
+        else { try? (d + Data("\n".utf8)).write(to: eventsURL) }
+    }
+    /// Serialises read-modify-write between the CLI and the app.
+    public func withLock<T>(_ body: () throws -> T) rethrows -> T {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fd = open(lockURL.path, O_CREAT | O_RDWR, 0o600)
+        if fd >= 0 { flock(fd, LOCK_EX) }
+        defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        return try body()
+    }
+}
+
+// MARK: - Clock (fake time for tests and the stage)
+
+public struct Clock {
+    let offset: TimeInterval
+    public init(fakeStart: Date? = nil) { offset = fakeStart.map { $0.timeIntervalSinceNow } ?? 0 }
+    public func now() -> Date { Date().addingTimeInterval(offset) }
+}
+
+public func fmtCountdown(_ s: TimeInterval) -> String {
+    let t = max(0, Int(s.rounded(.up)))
+    if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) }
+    return String(format: "%d:%02d", t / 60, t % 60)
+}

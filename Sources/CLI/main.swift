@@ -1,0 +1,148 @@
+import Foundation
+
+let store = Store()
+var args = Array(CommandLine.arguments.dropFirst())
+let json = args.contains("--json"); args.removeAll { $0 == "--json" }
+let cmd = args.first ?? "status"
+let rest = Array(args.dropFirst())
+
+let df: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+let ddf: DateFormatter = { let f = DateFormatter(); f.dateFormat = "dd.MM., HH:mm"; return f }()
+let iso = ISO8601DateFormatter()
+
+func out(_ text: String, _ obj: [String: Any]) {
+    if json, let d = try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]) { print(String(decoding: d, as: UTF8.self)) }
+    else { print(text) }
+}
+func refuse(_ reason: String, _ code: String = "locked_by_design") -> Never {
+    out(reason, ["ok": false, "error": code, "message": reason]); exit(3)
+}
+func fail(_ reason: String) -> Never { out(reason, ["ok": false, "error": "usage", "message": reason]); exit(2) }
+
+func phaseInfo(_ c: Config, _ s: State, _ now: Date) -> (String, [String: Any]) {
+    switch phase(c, s, now: now) {
+    case .off: return ("aus", ["phase": "off"])
+    case .free(let at, let warn):
+        let left = at.timeIntervalSince(now)
+        let t = warn ? "frei · Nachtruhe in \(fmtCountdown(left))" : "frei · Nachtruhe um \(df.string(from: at))"
+        return (t, ["phase": warn ? "warning" : "free", "lock_at": iso.string(from: at), "seconds_left": Int(left)])
+    case .unlocked(let relock, let end):
+        return ("vorzeitig entsperrt · wieder gesperrt in \(fmtCountdown(relock.timeIntervalSince(now)))", ["phase": "unlocked", "relock_at": iso.string(from: relock), "end": iso.string(from: end)])
+    case .locked(let until):
+        return ("gesperrt bis \(df.string(from: until))", ["phase": "locked", "until": iso.string(from: until)])
+    }
+}
+
+func load() -> (Config, State) {
+    store.withLock {
+        var c = store.loadConfig(); let s = store.loadState()
+        if applyDuePending(&c, state: s, now: Date()) { try? store.save(c); store.log("pending_applied") }
+        return (c, s)
+    }
+}
+
+func agentRunning() -> Bool {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-f", "Curfew.app/Contents/MacOS/Curfew"]
+    p.standardOutput = FileHandle.nullDevice; try? p.run(); p.waitUntilExit(); return p.terminationStatus == 0
+}
+
+switch cmd {
+case "status":
+    let (c, s) = load(); let now = Date()
+    let (line, obj) = phaseInfo(c, s, now)
+    var o = obj; o["ok"] = true; o["nachtruhe"] = "\(c.start)-\(c.end)"; o["agent_running"] = agentRunning()
+    o["pending"] = c.pending.map { ["field": $0.field, "value": $0.value, "effective_at": iso.string(from: $0.effectiveAt)] }
+    var text = "jetzt       \(line)\nnachtruhe   \(c.start)–\(c.end)\(c.enabled ? "" : " (aus)")\nentsperren  \(c.words) Wörter tippen, dann \(c.freeMinutes) Minuten frei\nerinnerung  \(c.warnMinutes) Minuten vorher, +\(c.extendMinutes) Minuten einmal pro Abend"
+    for p in c.pending { text += "\nwartet      \(p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
+    if !agentRunning() { text += "\nhinweis     Die curfew-App läuft nicht. `curfew doctor` hilft." }
+    out(text, o)
+
+case "config":
+    let (c, _) = load()
+    let d = (try? { let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; e.dateEncodingStrategy = .iso8601; return try e.encode(c) }()) ?? Data()
+    print(String(decoding: d, as: UTF8.self))
+
+case "set":
+    guard rest.count == 2 else { fail("Aufruf: curfew set nachtruhe 21:45-06:00 | curfew set <einstellung> <wert>\nEinstellungen: \(settableFields.joined(separator: ", "))") }
+    var changes: [(String, String)] = []
+    if rest[0] == "nachtruhe" {
+        let p = rest[1].split(separator: "-").map(String.init)
+        guard p.count == 2 else { fail("Format: 21:45-06:00") }
+        changes = [("start", p[0]), ("end", p[1])]
+    } else { changes = [(rest[0], rest[1])] }
+    var lines: [String] = []; var results: [[String: Any]] = []; var bad: String? = nil
+    store.withLock {
+        var c = store.loadConfig(); let now = Date()
+        for (f, v) in changes {
+            let r = requestChange(&c, field: f, value: v, now: now)
+            switch r {
+            case .applied: lines.append("\(f) → \(v): gilt sofort."); results.append(["field": f, "value": v, "result": "applied"])
+            case .unchanged: lines.append("\(f) ist schon \(v)."); results.append(["field": f, "value": v, "result": "unchanged"])
+            case .pending(let at): lines.append("\(f) → \(v): Lockern wirkt erst nach 24 Stunden (ab \(ddf.string(from: at)))."); results.append(["field": f, "value": v, "result": "pending", "effective_at": iso.string(from: at)])
+            case .invalid(let m): bad = m
+            }
+        }
+        if bad == nil { try? store.save(c); store.log("set", Dictionary(uniqueKeysWithValues: changes)) }
+    }
+    if let b = bad { fail(b) }
+    if changes.count > 1 { let real = lines.filter { !$0.contains(" ist schon ") }; lines = real.isEmpty ? ["Nachtruhe ist schon \(rest[1])."] : real }
+    out(lines.joined(separator: "\n"), ["ok": true, "changes": results])
+
+case "extend":
+    var res: ExtendResult = .used; var c = Config()
+    store.withLock {
+        c = store.loadConfig(); var s = store.loadState()
+        res = extend(c, &s, now: Date())
+        if case .ok = res { try? store.save(s); store.log("extend") }
+    }
+    switch res {
+    case .ok(let at): out("+\(c.extendMinutes) Minuten. Nachtruhe jetzt um \(df.string(from: at)).", ["ok": true, "lock_at": iso.string(from: at)])
+    case .used: refuse("Die \(c.extendMinutes) Minuten sind heute schon genutzt.")
+    case .notNow(let m): refuse(m)
+    }
+
+case "lock":
+    var until: Date? = nil
+    store.withLock {
+        let c = store.loadConfig(); var s = store.loadState()
+        until = lockNow(c, &s, now: Date())
+        if until != nil { try? store.save(s); store.log("lock_now") }
+    }
+    guard let u = until else { refuse("curfew ist aus.", "off") }
+    out("Gesperrt bis \(df.string(from: u)).", ["ok": true, "until": iso.string(from: u)])
+
+case "unlock":
+    refuse("Entsperren geht nur am Sperrbildschirm, durch Tippen. Auch Agents können das nicht.")
+
+case "log":
+    let n = Int(rest.first ?? "") ?? 20
+    let lines = ((try? String(contentsOf: store.eventsURL, encoding: .utf8)) ?? "").split(separator: "\n").suffix(n)
+    print(lines.joined(separator: "\n"))
+
+case "doctor":
+    var issues: [String] = []
+    if !agentRunning() { issues.append("Die curfew-App läuft nicht. Starten: launchctl kickstart gui/\(getuid())/org.curfew.agent") }
+    let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/org.curfew.agent.plist")
+    if !FileManager.default.fileExists(atPath: plist.path) { issues.append("LaunchAgent fehlt: scripts/install.sh ausführen.") }
+    if FileManager.default.fileExists(atPath: "/Applications/Cold Turkey Blocker.app") { issues.append("Cold Turkey ist installiert. Prüfen, dass dort kein Abend-Block läuft, sonst sperren zwei Programme.") }
+    out(issues.isEmpty ? "Alles in Ordnung." : issues.map { "· " + $0 }.joined(separator: "\n"), ["ok": issues.isEmpty, "issues": issues])
+    exit(issues.isEmpty ? 0 : 1)
+
+case "help", "-h", "--help":
+    print("""
+    curfew: Nachtruhe für den Mac
+
+      curfew status [--json]               Was gerade gilt
+      curfew set nachtruhe 21:45-06:00     Zeiten ändern (früher: sofort, später: nach 24 h)
+      curfew set <einstellung> <wert>      \(settableFields.joined(separator: ", "))
+      curfew extend                        +5 Minuten, einmal pro Abend, in den letzten 5 Minuten
+      curfew lock                          Jetzt sperren (bis Ende der Nachtruhe)
+      curfew log [n]                       Letzte Ereignisse
+      curfew doctor                        Prüft die Installation
+      curfew config                        Alle Werte als JSON
+
+    Abgelehnte Änderungen enden mit Exit-Code 3.
+    """)
+default:
+    fail("Unbekannter Befehl: \(cmd). `curfew help` zeigt alle.")
+}

@@ -1,4 +1,6 @@
-# curfew: overview (draft, 2026-12-25, waiting for Robin's OK)
+# curfew: overview (draft, 2026-12-25)
+
+> 2026-12-28: v0.1 is built as a native Swift app with a user-level LaunchAgent: slow shutdown from 21:15, lock at 21:45, +5 minutes once, ratchet with a 24 h delay. See README.md. The root daemon below is the next step.
 
 curfew is a lightweight replacement for Cold Turkey Blocker. It has a CLI, it is built for agents, and the first case is Robin's bedtime: the screen locks at 22:00, getting out means typing a long text, and later there may be a hard lock from 22:15.
 
