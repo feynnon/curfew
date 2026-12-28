@@ -11,13 +11,14 @@ A night lock for the Mac, driven by the CLI and agents. From 21:45 the screen go
 | 21:44 | The screen dims over the last minute. |
 | 21:45 | „Gute Nacht.“ Black screen, dock and menu bar hidden, app switching off. |
 | any time | Start typing: 400 words, then 30 minutes free, then it locks again. |
+| 23:30 | The screen is free again, for agents' night runs (`curfew set bildschirm-frei 23:30`). LinkedIn's feed and YouTube stay closed. |
 | 06:00 | Everything is free again. |
 
 ## In Chrome
 
 The extension in `extension/` (LinkedIn feed budget, 1 h of YouTube a day, no Shorts or recommendation feeds) talks to curfew:
 
-- During the night (from the lock until 06:00, also in the 30 free minutes after typing) all of LinkedIn and YouTube shows only „Nachtruhe.“.
+- During the night (from the lock until 06:00, also in the 30 free minutes after typing and after 23:30) YouTube and the LinkedIn feed show only „Nachtruhe.“. LinkedIn messages, profiles and jobs stay open (agents use them).
 - Its limits live in curfew, under the same ratchet: `curfew set youtube 45`, `curfew set linkedin 15`, `curfew set linkedin-beitraege 15`. Raising them in the extension's popup also waits 24 hours.
 - `curfew status` shows today's YouTube and LinkedIn use; `curfew doctor` notices when Chrome runs but the extension is gone.
 - Without curfew the extension works on its own (that is the Web Store version).

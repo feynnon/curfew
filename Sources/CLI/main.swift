@@ -12,7 +12,7 @@ if let first = args.first, first.hasPrefix("chrome-extension://") {
     exit(0)
 }
 
-let aliases = ["youtube": "youtubeMinutes", "linkedin": "linkedinMinutes", "linkedin-beitraege": "linkedinPosts", "linkedin-beiträge": "linkedinPosts"]
+let aliases = ["youtube": "youtubeMinutes", "linkedin": "linkedinMinutes", "linkedin-beitraege": "linkedinPosts", "linkedin-beiträge": "linkedinPosts", "bildschirm-frei": "screenEnd"]
 let json = args.contains("--json"); args.removeAll { $0 == "--json" }
 let cmd = args.first ?? "status"
 let rest = Array(args.dropFirst())
@@ -76,7 +76,7 @@ case "status":
     let (line, obj) = phaseInfo(c, s, now)
     var o = obj; o["ok"] = true; o["nachtruhe"] = "\(c.start)-\(c.end)"; o["agent_running"] = agentRunning()
     o["pending"] = c.pending.map { ["field": $0.field, "value": $0.value, "effective_at": iso.string(from: $0.effectiveAt)] }
-    var text = "jetzt       \(line)\nnachtruhe   \(c.start)–\(c.end)\(c.enabled ? "" : " (aus)")\nentsperren  \(c.words) Wörter tippen, dann \(c.freeMinutes) Minuten frei\nerinnerung  \(c.warnMinutes) Minuten vorher, +\(c.extendMinutes) Minuten einmal pro Abend"
+    var text = "jetzt       \(line)\nnachtruhe   \(c.start)–\(c.end)\(c.enabled ? "" : " (aus)")" + (c.screenEnd.map { "\nbildschirm  gesperrt \(c.start)–\($0), danach frei (Nachtläufe der Agents); LinkedIn-Feed und YouTube bleiben bis \(c.end) zu" } ?? "") + "\nentsperren  \(c.words) Wörter tippen, dann \(c.freeMinutes) Minuten frei\nerinnerung  \(c.warnMinutes) Minuten vorher, +\(c.extendMinutes) Minuten einmal pro Abend"
     let b = store.loadBrowser(); let today = dayString(now)
     let ytUsed = b.day == today ? b.youtubeUsedMs : 0, liUsed = b.day == today ? b.linkedinUsedMs : 0, liPosts = b.day == today ? b.linkedinPosts : 0
     let night = browserNight(c, s, now: now) != nil
@@ -147,7 +147,10 @@ case "lock":
         until = lockNow(c, &s, now: Date())
         if until != nil { try? store.save(s); store.log("lock_now") }
     }
-    guard let u = until else { refuse("curfew ist aus.", "off") }
+    guard let u = until else {
+        let c = store.loadConfig()
+        refuse(c.enabled ? "Der Bildschirm ist ab \(c.screenEnd ?? c.end) für die Agents frei; die nächste Sperre kommt um \(c.start)." : "curfew ist aus.", c.enabled ? "screen_free" : "off")
+    }
     out("Gesperrt bis \(df.string(from: u)).", ["ok": true, "until": iso.string(from: u)])
 
 case "unlock":
@@ -180,6 +183,7 @@ case "help", "-h", "--help":
       curfew set youtube 45                YouTube-Minuten pro Tag (weniger: sofort, mehr: nach 24 h)
       curfew set linkedin 15               LinkedIn-Feed-Minuten pro Tag
       curfew set linkedin-beitraege 15     LinkedIn-Feed-Beiträge pro Tag
+      curfew set bildschirm-frei 23:30     Bildschirm ab dann frei (Agents), Browser bleibt bis Ende zu
       curfew extend                        +5 Minuten, einmal pro Abend, in den letzten 5 Minuten
       curfew lock                          Jetzt sperren (bis Ende der Nachtruhe)
       curfew log [n]                       Letzte Ereignisse

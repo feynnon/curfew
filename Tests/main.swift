@@ -81,6 +81,19 @@ check(fmtCountdown(1799.2) == "30:00", "countdown rounds up")
 check(fmtCountdown(5) == "0:05", "countdown seconds")
 check(challengeWords(400).count == 400, "400 words")
 
+// screen free from 23:30, browser closed until 06:00
+var cs = Config(); cs.screenEnd = "23:30"
+check(phase(cs, State(), now: t("2026-12-28 22:00"), cal: cal) == .locked(until: t("2026-12-28 23:30")), "screen locked until 23:30")
+check(phase(cs, State(), now: t("2026-12-28 23:30"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "screen free from 23:30")
+check(phase(cs, State(), now: t("2026-12-29 03:00"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "screen free at 03:00")
+check(browserNight(cs, State(), now: t("2026-12-29 03:00"), cal: cal) == t("2026-12-29 06:00"), "browser still closed at 03:00")
+var su2 = State(); earlyUnlock(cs, &su2, now: t("2026-12-28 23:10"))
+check(phase(cs, su2, now: t("2026-12-28 23:20"), cal: cal) == .unlocked(relockAt: t("2026-12-28 23:30"), end: t("2026-12-28 23:30")), "unlock never past screen end")
+var cr = Config()
+check(requestChange(&cr, field: "screenEnd", value: "23:30", now: t("2026-12-28 10:00")) == .pending(t("2026-12-29 10:00")), "earlier screen end is looser")
+var cr2 = Config(); cr2.screenEnd = "23:30"
+check(requestChange(&cr2, field: "screenEnd", value: "01:00", now: t("2026-12-28 10:00")) == .applied, "later screen end is stricter")
+
 // browser limits: first value adopted, lower = now, higher = 24 h
 var cb = Config()
 check(requestChange(&cb, field: "youtubeMinutes", value: "60", now: t("2026-12-28 10:00")) == .applied && cb.youtubeMinutes == 60, "yt first value applied")

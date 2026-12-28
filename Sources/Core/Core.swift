@@ -15,6 +15,9 @@ public struct Config: Codable, Equatable {
     public var pending: [Pending] = []      // loosening changes, waiting 24 h
     // Browser limits, enforced by the Chrome extension (nil = not set yet; the extension's own
     // values are adopted on its first sync).
+    // The screen lock may end before the Nachtruhe does (agents' night runs on the real screen).
+    // nil = at `end`. The browser block always lasts until `end`.
+    public var screenEnd: String? = nil
     public var youtubeMinutes: Int? = nil   // YouTube watch time per day
     public var linkedinMinutes: Int? = nil  // LinkedIn feed time per day
     public var linkedinPosts: Int? = nil    // LinkedIn feed posts per day
@@ -52,6 +55,10 @@ public func compare(field: String, old: String, new: String) -> Strictness? {
     case "end":
         guard let o = parseHM(old), let n = parseHM(new) else { return nil }
         return noonOffset(n) > noonOffset(o) ? .tighter : .looser
+    case "screenEnd":
+        guard let n = parseHM(new) else { return nil }
+        guard let o = parseHM(old) else { return .looser } // from "until end" to earlier
+        return noonOffset(n) > noonOffset(o) ? .tighter : .looser
     case "words", "warnMinutes", "dimSeconds":
         guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
         if field == "words" && n < 1 { return nil }
@@ -70,7 +77,7 @@ public func compare(field: String, old: String, new: String) -> Strictness? {
     }
 }
 
-public let settableFields = ["start", "end", "words", "freeMinutes", "warnMinutes", "extendMinutes", "extendWindowMinutes", "dimSeconds", "enabled", "youtubeMinutes", "linkedinMinutes", "linkedinPosts"]
+public let settableFields = ["start", "end", "words", "freeMinutes", "warnMinutes", "extendMinutes", "extendWindowMinutes", "dimSeconds", "enabled", "screenEnd", "youtubeMinutes", "linkedinMinutes", "linkedinPosts"]
 
 extension Config {
     public func get(_ f: String) -> String? {
@@ -84,6 +91,7 @@ extension Config {
         case "extendWindowMinutes": return String(extendWindowMinutes)
         case "dimSeconds": return String(dimSeconds)
         case "enabled": return String(enabled)
+        case "screenEnd": return screenEnd ?? end
         case "youtubeMinutes": return youtubeMinutes.map(String.init) ?? ""
         case "linkedinMinutes": return linkedinMinutes.map(String.init) ?? ""
         case "linkedinPosts": return linkedinPosts.map(String.init) ?? ""
@@ -101,6 +109,7 @@ extension Config {
         case "extendWindowMinutes": extendWindowMinutes = Int(v) ?? extendWindowMinutes
         case "dimSeconds": dimSeconds = Int(v) ?? dimSeconds
         case "enabled": enabled = Bool(v) ?? enabled
+        case "screenEnd": screenEnd = parseHM(v) == nil ? screenEnd : v
         case "youtubeMinutes": youtubeMinutes = Int(v) ?? youtubeMinutes
         case "linkedinMinutes": linkedinMinutes = Int(v) ?? linkedinMinutes
         case "linkedinPosts": linkedinPosts = Int(v) ?? linkedinPosts
@@ -219,10 +228,24 @@ public func phase(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .cur
         let warn = now >= start.addingTimeInterval(TimeInterval(-cfg.warnMinutes * 60))
         return .free(lockAt: start, warn: warn)
     }
-    if let u = state.unlockUntil, u > now, u > start {
-        return .unlocked(relockAt: min(u, n.end), end: n.end)
+    let screenOff = screenEndDate(cfg, n, cal) ?? n.end
+    if now >= screenOff {
+        // Screen free again before the Nachtruhe ends; the next lock is tomorrow's.
+        guard let next = currentOrNextNight(cfg, now: n.end, cal: cal) else { return .off }
+        return .free(lockAt: lockStart(cfg, state, next), warn: false)
     }
-    return .locked(until: n.end)
+    if let u = state.unlockUntil, u > now, u > start {
+        return .unlocked(relockAt: min(u, screenOff), end: screenOff)
+    }
+    return .locked(until: screenOff)
+}
+
+/// When the screen lock of night `n` ends, if before the Nachtruhe's end.
+func screenEndDate(_ cfg: Config, _ n: Night, _ cal: Calendar) -> Date? {
+    guard let se = cfg.screenEnd, let m = parseHM(se) else { return nil }
+    var d = at(m, on: n.start, cal)
+    if d <= n.start { d = cal.date(byAdding: .day, value: 1, to: d)! }
+    return d < n.end ? d : nil
 }
 
 public enum ExtendResult: Equatable { case ok(Date), notNow(String), used }

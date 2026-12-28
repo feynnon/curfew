@@ -1,7 +1,7 @@
 /* global LFL */
-// curfew's Nachtruhe in the browser: while curfew's night runs (from the screen lock until its end,
-// also in the free time after an early unlock), all of LinkedIn and YouTube shows only a calm notice
-// and every video is paused. The service worker learns the night from curfew (native messaging) and
+// curfew's Nachtruhe in the browser: while curfew's night runs (from the lock until the Nachtruhe's end,
+// also after an early unlock and after the screen is freed for agents), all of YouTube and the LinkedIn
+// feed show only a calm notice and every video is paused. The service worker learns the night from curfew (native messaging) and
 // stores it as `curfew.night`; without curfew (store install) this script does nothing.
 // Injected first on both sites; the newest copy owns the page.
 (() => {
@@ -15,7 +15,11 @@
     }
   };
   let night = null;
-  const site = location.hostname.includes("youtube") ? "YouTube" : "LinkedIn";
+  const yt = location.hostname.includes("youtube");
+  const site = yt ? "YouTube" : "LinkedIn";
+  // LinkedIn: only the feed closes at night; messages, profiles, jobs and search stay open
+  // (agents use them at night). YouTube closes entirely.
+  const blocks = () => yt || /^\/(feed\/?)?$/.test(location.pathname);
 
   function card() {
     let c = document.getElementById("cfw-night");
@@ -41,7 +45,7 @@
       }
       return;
     }
-    const on = LFL.nightActive(night);
+    const on = LFL.nightActive(night) && blocks();
     document.documentElement.classList.toggle("cfw-nightmode", on);
     if (!on) {
       document.getElementById("cfw-night")?.remove();
@@ -54,7 +58,7 @@
   document.addEventListener(
     "play",
     (e) => {
-      if (alive() && LFL.nightActive(night) && e.target instanceof HTMLMediaElement) e.target.pause();
+      if (alive() && LFL.nightActive(night) && blocks() && e.target instanceof HTMLMediaElement) e.target.pause();
     },
     true
   );

@@ -115,9 +115,12 @@ check("night: YouTube shows only the notice", await yt.evaluate(() => document.d
 check("night: YouTube text", (await yt.textContent("#cfw-night p")) === `YouTube ist bis ${hm(end)} zu. Gute Nacht.`, await yt.textContent("#cfw-night p"));
 check("night: videos are paused", await yt.evaluate(() => [...document.querySelectorAll("video")].every((v) => v.paused)));
 const li = await ctx.newPage();
+await li.goto("https://www.linkedin.com/feed/");
+await wait(1500);
+check("night: the LinkedIn feed shows only the notice", await li.evaluate(() => document.documentElement.classList.contains("cfw-nightmode") && /LinkedIn ist bis/.test(document.getElementById("cfw-night")?.textContent || "")));
 await li.goto("https://www.linkedin.com/messaging/");
 await wait(1500);
-check("night: all of LinkedIn shows only the notice (also messaging)", await li.evaluate(() => document.documentElement.classList.contains("cfw-nightmode") && /LinkedIn ist bis/.test(document.getElementById("cfw-night")?.textContent || "")));
+check("night: LinkedIn messaging stays open", await li.evaluate(() => !document.documentElement.classList.contains("cfw-nightmode") && !document.getElementById("cfw-night")));
 await pop.reload();
 await wait(600);
 check("night: popup says so", /Nachtruhe bis/.test(await pop.textContent("#cfw")));

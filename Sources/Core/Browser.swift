@@ -39,7 +39,8 @@ extension Store {
 /// The night as the browser sees it: blocked while the screen lock runs and in the free time after an
 /// early unlock, i.e. from the lock until the end of the Nachtruhe.
 public func browserNight(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> Date? {
-    switch phase(cfg, state, now: now, cal: cal) {
+    var full = cfg; full.screenEnd = nil // the browser stays closed until the Nachtruhe ends
+    switch phase(full, state, now: now, cal: cal) {
     case .locked(let until): return until
     case .unlocked(_, let end): return end
     default: return nil
