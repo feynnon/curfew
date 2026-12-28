@@ -158,7 +158,7 @@ struct LockView: View {
                         .position(x: g.size.width / 2, y: y)
                         .animation(reduceMotion ? nil : .easeInOut(duration: Motion.arrive), value: typing)
                         .animation(reduceMotion ? nil : .easeOut(duration: Motion.quick), value: m.index)
-                    if typing { word.transition(.opacity) } else { rest.position(x: g.size.width / 2, y: y).transition(.opacity) }
+                    if typing { word.transition(.opacity) } else { rest.frame(width: ring - 2 * Measure.space8).position(x: g.size.width / 2, y: y).transition(.opacity) }
                     if main {
                         Text(typing ? "Danach \(m.cfg.freeMinutes) Minuten frei · Esc löscht das Wort" : "Zum vorzeitigen Entsperren einfach lostippen")
                             .type(.caption, Ink.inkMuted).multilineTextAlignment(.center)
@@ -173,10 +173,10 @@ struct LockView: View {
 
     var rest: some View {
         VStack(spacing: Measure.space2) {
-            Text("Gute Nacht.").type(.display)
+            Text("Gute Nacht.").type(.display).lineLimit(1).minimumScaleFactor(0.6)
             Text("Nachtruhe bis \(m.nightEnds)").type(.title, Ink.inkMuted)
             Text("Deine Agents arbeiten weiter.").type(.body, Ink.inkMuted)
-        }.fixedSize().accessibilityElement(children: .combine)
+        }.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityElement(children: .combine)
     }
 
     var word: some View {

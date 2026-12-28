@@ -250,7 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var dimAlpha: CGFloat = 0
         let lockAt: Date? = { if case .free(let a, true) = p { return a }; if case .unlocked(let r, let e) = p, r < e { return r }; return nil }()
         if let a = lockAt { let left = a.timeIntervalSince(model.now); let d = Double(max(1, model.cfg.dimSeconds)); if left < d { dimAlpha = CGFloat(0.65 * (1 - left / d)) } }
-        setDim(dimAlpha)
+        if case .locked = p {} else { setDim(dimAlpha) } // the lock grows out of the dimmed screen, see showShields
         // shield
         if case .locked = p { showShields() } else { tearDownShields(morning: true) }
     }
@@ -315,8 +315,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.store.log("shield_up")
             builtFor = screenLayout()
             let kiosk = opts.testDisplay == nil
-            // From the dimmed screen to black; when a display came or went during the lock, black at once.
-            let from = rebuilding ? 1 : dims.first?.alphaValue ?? 0
+            // Fades in on top of the dimmed screen, so it never gets brighter first.
+            // When a display came or went during the lock, black at once.
+            let from: CGFloat = rebuilding ? 1 : 0
             shieldsSince = Date()
             for (i, s) in screens.enumerated() {
                 let w = KeyWindow(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -333,8 +334,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 shields.append(w)
             }
-            for w in shields { w.orderFrontRegardless(); if from < 1 { fade(w, to: 1, Motion.night) } }
-            tearDownDims(); hidePill(); closeMenu(); hidePointer(true)
+            for w in shields { w.orderFrontRegardless(); if from < 1 { fade(w, to: 1, Motion.night) { self.tearDownDims() } } }
+            if from == 1 { tearDownDims() }
+            hidePill(); closeMenu(); hidePointer(true)
             announce("Gute Nacht. Nachtruhe bis \(model.nightEnds). Zum vorzeitigen Entsperren einfach lostippen.")
         }
         if opts.testDisplay == nil {
