@@ -11,5 +11,9 @@ Four directions, each shown on the lock screen, the window and the CLI:
 - **Device**: a hardware panel. Doto dot-matrix clock, 400 cells (one per word), a 24 h rotary dial, signal yellow #F2D20E.
 - **Lullaby**: sleep first. The moon, "sleep still possible", a chart of nights, Instrument Serif. The CLI shows how an agent drives curfew over MCP.
 
+## Copy (2026-12-25)
+Robin: the copy was awful. Write it as if the app were for 1000 users: general and calm, nothing personal. Robin's favourite direction is **Lullaby**. The real copy is on the board "Lullaby · Texte in der App": notifications, lock-screen states, notices and errors, first start.
+Rules: say what applies right now and what happens next. No reproach, no jokes, no personal details. Terms: "Vorzeitig entsperren", "Strikt", "Verschärfen", "Block".
+
 ## Round 1
 A dark UI with amber. Too generic, and Robin wanted something fresher.
