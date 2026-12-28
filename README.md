@@ -6,7 +6,7 @@ A night lock for the Mac, driven by the CLI and agents. From 21:45 the screen go
 
 | When | What you see |
 |---|---|
-| 21:15 | A small pill top right: „Nachtruhe in 30:00“. The countdown also sits in the menu bar. |
+| 21:15 | A small pill top right: „Nachtruhe in 30:00“. The countdown also sits in the menu bar. Its × hides the pill until the next reminder (10, 5 and 1 minute left). |
 | 21:40 | The pill offers „+5 Minuten“, once per evening. |
 | 21:44 | The screen dims over the last minute. |
 | 21:45 | „Gute Nacht.“ Black screen, dock and menu bar hidden, app switching off. |

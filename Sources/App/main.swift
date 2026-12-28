@@ -41,6 +41,19 @@ final class Model: ObservableObject {
     @Published var typed = ""
     @Published var shake = 0
     @Published var typingStarted = false
+    /// "Wegklicken": hides the pill until the next milestone (10, 5, 1 minute left) of the same countdown.
+    var dismissed: (target: Date, until: TimeInterval)? = nil
+
+    func dismissPill(target: Date) {
+        let left = target.timeIntervalSince(now)
+        let next = [600.0, Double(cfg.extendWindowMinutes * 60), 60].filter { $0 < left - 1 }.max() ?? 0
+        dismissed = (target, next)
+        store.log("pill_dismissed", ["until_left": String(Int(next))])
+    }
+    func pillDismissed(target: Date) -> Bool {
+        guard let d = dismissed, d.target == target else { return false }
+        return target.timeIntervalSince(now) > d.until
+    }
 
     init(clock: Clock) { self.clock = clock }
 
@@ -120,6 +133,10 @@ struct Ring: View {
 
 struct PillView: View {
     @ObservedObject var m: Model
+    @SwiftUI.State var hoverX = false
+    func target() -> Date? {
+        switch m.displayPhase { case .free(let a, _): return a; case .unlocked(let r, _): return r; default: return nil }
+    }
     var body: some View {
         let (title, sub, left, total) = info()
         HStack(spacing: 14) {
@@ -136,8 +153,13 @@ struct PillView: View {
                         .overlay(Capsule().stroke(Color(white: 0.23), lineWidth: 1))
                 }.buttonStyle(.plain)
             }
+            Button(action: { if let t = target() { m.dismissPill(target: t) } }) {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(hoverX ? ink : dim).frame(width: 24, height: 24)
+                    .background(Circle().fill(hoverX ? Color(white: 0.14) : Color.clear))
+            }.buttonStyle(.plain).onHover { hoverX = $0 }.accessibilityLabel("Ausblenden").help("Bis zur nächsten Erinnerung ausblenden")
         }
-        .padding(.horizontal, 18).frame(height: 60)
+        .padding(.leading, 18).padding(.trailing, 12).frame(height: 60)
         .background(Capsule().fill(Color.black))
         .overlay(Capsule().stroke(Color(white: 0.15), lineWidth: 1))
         .padding(10)
@@ -342,6 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var showPill = false
         if case .free(_, true) = p { showPill = true }
         if case .unlocked(let r, let end) = p, r < end, r.timeIntervalSince(model.now) <= Double(model.cfg.freeMinutes * 60) { showPill = true }
+        if showPill, let t: Date = ({ if case .free(let a, _) = p { return a }; if case .unlocked(let r, _) = p { return r }; return nil })(), model.pillDismissed(target: t) { showPill = false }
         showPill ? showPillPanel() : hidePill()
         // dim
         var dimAlpha: CGFloat = 0
@@ -363,7 +386,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let v = NSHostingView(rootView: PillView(m: model)); p.contentView = v
             pill = p
         }
-        let size = NSSize(width: model.canExtend ? 420 : 330, height: 80)
+        let size = NSSize(width: model.canExtend ? 450 : 360, height: 80)
         let f = scr.visibleFrame
         let frame = NSRect(x: f.maxX - size.width - 8, y: f.maxY - size.height - 4, width: size.width, height: size.height)
         if pill!.frame != frame { pill!.setFrame(frame, display: true) }
