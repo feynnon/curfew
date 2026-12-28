@@ -24,4 +24,29 @@ cat > "$PL" <<PL
 </dict></plist>
 PL
 launchctl bootstrap "gui/$(id -u)" "$PL"
+
+# Chrome extension (extension/): native messaging host = the curfew CLI. Allowed: the unpacked dev
+# install (id = hash of its folder; the old feed-limit path still points here via a symlink) and the
+# Web Store id once there is one (CURFEW_STORE_EXT_ID).
+ext_id() { python3 -c 'import hashlib,sys; print("".join(chr(97+int(c,16)) for c in hashlib.sha256(sys.argv[1].encode()).hexdigest()[:32]))' "$1"; }
+ORIGINS="\"chrome-extension://$(ext_id "$PWD/extension/build")/\""
+LEGACY="$HOME/PycharmProjects/linkedin-feed-limit/extension"
+[ -e "$LEGACY" ] && ORIGINS="$ORIGINS, \"chrome-extension://$(ext_id "$LEGACY")/\""
+[ -n "${CURFEW_STORE_EXT_ID:-}" ] && ORIGINS="$ORIGINS, \"chrome-extension://$CURFEW_STORE_EXT_ID/\""
+for browser in "Google/Chrome" "Google/Chrome Beta" "Chromium"; do
+  dir="$HOME/Library/Application Support/$browser"
+  [ -d "$dir" ] || continue
+  mkdir -p "$dir/NativeMessagingHosts"
+  cat > "$dir/NativeMessagingHosts/org.curfew.host.json" <<NMH
+{
+  "name": "org.curfew.host",
+  "description": "curfew: Nachtruhe and browser limits",
+  "path": "$HOME/.local/bin/curfew",
+  "type": "stdio",
+  "allowed_origins": [$ORIGINS]
+}
+NMH
+done
+git config core.hooksPath .githooks 2>/dev/null || true
+[ -d extension/build ] || sh extension/scripts/deploy.sh
 echo "installed; $("$HOME/.local/bin/curfew" status | head -1)"

@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkedIn Feed-Limit</title>
+  <style>
+    :root { --bg:#faf9f6; --fg:#1d1d1b; --muted:#6b675f; --line:#e0dcd4; --accent:#1d1d1b; --open:#1d6b4f; --done:#a3332b; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#1b1b19; --fg:#f0ede6; --muted:#a39e94; --line:#3a3833; --accent:#f0ede6; --open:#5fbf96; --done:#e0776e; } }
+    body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; min-width:300px; }
+    main { max-width:340px; padding:18px 20px 16px; }
+    h1 { font-size:13px; font-weight:600; margin:0 0 10px; color:var(--muted); letter-spacing:.02em; }
+    .timer { font-size:40px; font-weight:650; line-height:1.05; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+    .timer small { font-size:15px; font-weight:500; color:var(--muted); margin-left:4px; }
+    .sub { color:var(--muted); margin:4px 0 14px; font-variant-numeric:tabular-nums; }
+    [data-mode="open"] .timer { color:var(--open); }
+    [data-mode="done"] .timer { color:var(--done); font-size:22px; }
+    [data-mode="paused"] .timer { color:var(--muted); }
+    .toggle { width:100%; padding:9px 14px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:var(--bg); font:inherit; font-weight:600; cursor:pointer; }
+    .toggle.secondary { background:transparent; color:var(--fg); }
+    .toggle[disabled] { opacity:.45; cursor:default; }
+    .yt { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+    .timer.small { font-size:28px; }
+    .yt[data-mode="open"] .timer { color:var(--open); }
+    .yt[data-mode="done"] .timer { color:var(--done); font-size:20px; }
+    .yt .sub { margin-bottom:0; }
+    details { margin-top:16px; border-top:1px solid var(--line); padding-top:10px; }
+    summary { cursor:pointer; color:var(--muted); font-size:13px; }
+    label { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:10px 0; }
+    input { width:70px; padding:4px 6px; font:inherit; border:1px solid var(--line); border-radius:6px; background:transparent; color:inherit; }
+    .save { margin-top:4px; padding:5px 14px; border-radius:999px; border:1px solid var(--accent); background:transparent; color:var(--fg); font:inherit; cursor:pointer; }
+    .note { color:var(--muted); font-size:12px; margin:10px 0 0; }
+    #msg { font-size:12px; margin-left:8px; }
+    .lang { margin-top:12px; font-size:12px; color:var(--muted); }
+    select { font:inherit; padding:2px 4px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--fg); }
+    #health { margin:0 0 14px; padding:10px 12px; border-radius:8px; background:#fff3d6; color:#5c4100; font-size:12.5px; }
+    #health strong { display:block; margin-bottom:4px; }
+    #health ul { margin:0; padding-left:16px; }
+    .cfw { margin:0 0 14px; padding:9px 12px; border-radius:8px; background:#ecebf3; color:#2b2a33; font-size:12.5px; }
+    .cfw.night { background:#2b2a33; color:#f0ede6; }
+    .cfw ul { margin:4px 0 0; padding-left:16px; }
+    @media (prefers-color-scheme: dark) { .cfw { background:#2b2a33; color:#e6e3f0; } }
+    @media (prefers-color-scheme: dark) { #health { background:#3a2f12; color:#f3dfa6; } }
+  </style>
+</head>
+<body>
+<main id="root" data-mode="open">
+  <div id="health" hidden><strong data-i18n="popHealth">Eine Seite hat sich geändert</strong><ul id="healthList"></ul></div>
+  <div id="cfw" class="cfw" hidden><span id="cfwText"></span><ul id="cfwPending"></ul></div>
+  <h1 data-i18n="popHeading">LinkedIn-Feed heute</h1>
+  <div class="timer" id="timer">…</div>
+  <p class="sub" id="sub"></p>
+  <button type="button" class="toggle" id="toggle">Feed jetzt sperren</button>
+  <section class="yt" id="yt" data-mode="open">
+    <h1 data-i18n="popYtHeading">YouTube heute</h1>
+    <div class="timer small" id="ytTimer">…</div>
+    <p class="sub" id="ytSub"></p>
+  </section>
+  <details>
+    <summary data-i18n="popChangeBudget">Tagesbudget ändern</summary>
+    <form id="f">
+      <label><span data-i18n="popMinutes">Minuten pro Tag</span> <input id="maxMinutes" type="number" min="1" max="240" required></label>
+      <label><span data-i18n="popPosts">Beiträge pro Tag</span> <input id="maxPosts" type="number" min="1" max="500" required></label>
+      <label><span data-i18n="popYtMinutes">YouTube-Minuten pro Tag</span> <input id="ytMaxMinutes" type="number" min="1" max="600" required></label>
+      <button type="submit" class="save" data-i18n="popSave">Speichern</button><span id="msg"></span>
+    </form>
+    <p class="note" id="note" data-i18n="popNote"></p>
+    <label class="lang"><span>Sprache · Language</span>
+      <select id="lang"><option value="auto">Auto</option><option value="de">Deutsch</option><option value="en">English</option></select>
+    </label>
+  </details>
+</main>
+<script src="i18n.js"></script>
+<script src="shared.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

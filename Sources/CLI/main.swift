@@ -2,6 +2,17 @@ import Foundation
 
 let store = Store()
 var args = Array(CommandLine.arguments.dropFirst())
+
+// Chrome starts us as native messaging host with the extension's origin as first argument.
+if let first = args.first, first.hasPrefix("chrome-extension://") {
+    let input = FileHandle.standardInput, output = FileHandle.standardOutput
+    while let req = readNativeMessage(input) {
+        writeNativeMessage(handleHostMessage(req, store: store, now: Date()), output)
+    }
+    exit(0)
+}
+
+let aliases = ["youtube": "youtubeMinutes", "linkedin": "linkedinMinutes", "linkedin-beitraege": "linkedinPosts", "linkedin-beiträge": "linkedinPosts"]
 let json = args.contains("--json"); args.removeAll { $0 == "--json" }
 let cmd = args.first ?? "status"
 let rest = Array(args.dropFirst())
@@ -41,6 +52,19 @@ func load() -> (Config, State) {
     }
 }
 
+func dayString(_ d: Date) -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: d) }
+func mins(_ ms: Int) -> Int { ms / 60000 }
+func browserLine(_ b: BrowserState, _ now: Date) -> String {
+    guard let last = b.lastSync else { return "Erweiterung noch nie verbunden" }
+    let ago = Int(now.timeIntervalSince(last))
+    let when = ago < 90 ? "gerade eben" : ago < 7200 ? "vor \(ago / 60) Minuten" : "zuletzt \(ddf.string(from: last))"
+    return "Erweiterung verbunden (\(when))" + (b.problems.isEmpty ? "" : " · \(b.problems.count) Problem(e) mit Seiten-Umbau")
+}
+func chromeRunning() -> Bool {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-x", "Google Chrome"]
+    p.standardOutput = FileHandle.nullDevice; try? p.run(); p.waitUntilExit(); return p.terminationStatus == 0
+}
+
 func agentRunning() -> Bool {
     let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-f", "Curfew.app/Contents/MacOS/Curfew"]
     p.standardOutput = FileHandle.nullDevice; try? p.run(); p.waitUntilExit(); return p.terminationStatus == 0
@@ -53,7 +77,22 @@ case "status":
     var o = obj; o["ok"] = true; o["nachtruhe"] = "\(c.start)-\(c.end)"; o["agent_running"] = agentRunning()
     o["pending"] = c.pending.map { ["field": $0.field, "value": $0.value, "effective_at": iso.string(from: $0.effectiveAt)] }
     var text = "jetzt       \(line)\nnachtruhe   \(c.start)–\(c.end)\(c.enabled ? "" : " (aus)")\nentsperren  \(c.words) Wörter tippen, dann \(c.freeMinutes) Minuten frei\nerinnerung  \(c.warnMinutes) Minuten vorher, +\(c.extendMinutes) Minuten einmal pro Abend"
-    for p in c.pending { text += "\nwartet      \(p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
+    let b = store.loadBrowser(); let today = dayString(now)
+    let ytUsed = b.day == today ? b.youtubeUsedMs : 0, liUsed = b.day == today ? b.linkedinUsedMs : 0, liPosts = b.day == today ? b.linkedinPosts : 0
+    let night = browserNight(c, s, now: now) != nil
+    if let yt = c.youtubeMinutes {
+        text += "\nyoutube     " + (night ? "zu (Nachtruhe)" : "\(mins(ytUsed)) von \(yt) Minuten heute")
+    }
+    if let lm = c.linkedinMinutes, let lp = c.linkedinPosts {
+        text += "\nlinkedin    " + (night ? "zu (Nachtruhe)" : "Feed: \(mins(liUsed)) von \(lm) Minuten, \(liPosts) von \(lp) Beiträgen heute" + (b.linkedinPaused ? ", selbst gesperrt" : ""))
+    }
+    text += "\nchrome      " + browserLine(b, now)
+    o["browser"] = ["connected": b.lastSync != nil, "last_sync": b.lastSync.map { iso.string(from: $0) } as Any, "night_block": night,
+                    "youtube": ["used_minutes": ytUsed / 60000, "limit_minutes": c.youtubeMinutes as Any],
+                    "linkedin": ["used_minutes": liUsed / 60000, "posts": liPosts, "limit_minutes": c.linkedinMinutes as Any, "limit_posts": c.linkedinPosts as Any, "paused": b.linkedinPaused],
+                    "problems": b.problems]
+    let names = Dictionary(uniqueKeysWithValues: aliases.map { ($0.value, $0.key) })
+    for p in c.pending { text += "\nwartet      \(names[p.field] ?? p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
     if !agentRunning() { text += "\nhinweis     Die curfew-App läuft nicht. `curfew doctor` hilft." }
     out(text, o)
 
@@ -69,7 +108,7 @@ case "set":
         let p = rest[1].split(separator: "-").map(String.init)
         guard p.count == 2 else { fail("Format: 21:45-06:00") }
         changes = [("start", p[0]), ("end", p[1])]
-    } else { changes = [(rest[0], rest[1])] }
+    } else { changes = [(aliases[rest[0]] ?? rest[0], rest[1])] }
     var lines: [String] = []; var results: [[String: Any]] = []; var bad: String? = nil
     store.withLock {
         var c = store.loadConfig(); let now = Date()
@@ -124,6 +163,9 @@ case "doctor":
     if !agentRunning() { issues.append("Die curfew-App läuft nicht. Starten: launchctl kickstart gui/\(getuid())/org.curfew.agent") }
     let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/org.curfew.agent.plist")
     if !FileManager.default.fileExists(atPath: plist.path) { issues.append("LaunchAgent fehlt: scripts/install.sh ausführen.") }
+    let nmh = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google/Chrome/NativeMessagingHosts/\(hostName).json")
+    if !FileManager.default.fileExists(atPath: nmh.path) { issues.append("Chrome-Anbindung fehlt: scripts/install.sh ausführen.") }
+    if browserSilent(store.loadBrowser(), chromeRunning: chromeRunning(), now: Date()) { issues.append("Chrome läuft, aber die curfew-Erweiterung meldet sich nicht (entfernt oder ausgeschaltet?). chrome://extensions prüfen.") }
     if FileManager.default.fileExists(atPath: "/Applications/Cold Turkey Blocker.app") { issues.append("Cold Turkey ist installiert. Prüfen, dass dort kein Abend-Block läuft, sonst sperren zwei Programme.") }
     out(issues.isEmpty ? "Alles in Ordnung." : issues.map { "· " + $0 }.joined(separator: "\n"), ["ok": issues.isEmpty, "issues": issues])
     exit(issues.isEmpty ? 0 : 1)
@@ -135,6 +177,9 @@ case "help", "-h", "--help":
       curfew status [--json]               Was gerade gilt
       curfew set nachtruhe 21:45-06:00     Zeiten ändern (früher: sofort, später: nach 24 h)
       curfew set <einstellung> <wert>      \(settableFields.joined(separator: ", "))
+      curfew set youtube 45                YouTube-Minuten pro Tag (weniger: sofort, mehr: nach 24 h)
+      curfew set linkedin 15               LinkedIn-Feed-Minuten pro Tag
+      curfew set linkedin-beitraege 15     LinkedIn-Feed-Beiträge pro Tag
       curfew extend                        +5 Minuten, einmal pro Abend, in den letzten 5 Minuten
       curfew lock                          Jetzt sperren (bis Ende der Nachtruhe)
       curfew log [n]                       Letzte Ereignisse

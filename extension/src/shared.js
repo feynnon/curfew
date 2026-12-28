@@ -1,0 +1,102 @@
+// Shared helpers for service worker, content script and popup. Everything stays in chrome.storage.local.
+/* exported LFL */
+var LFL = (() => {
+  const DEFAULTS = { maxMinutes: 20, maxPosts: 20, ytMaxMinutes: 60 };
+
+  const pad = (n) => String(n).padStart(2, "0");
+  // Local calendar day, so the budget resets at local midnight.
+  const today = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  const freshState = () => ({ day: today(), usedMs: 0, posts: 0, seen: [] });
+
+  const normState = (s) => (s && s.day === today() ? s : freshState());
+
+  // Settings: raising a limit only takes effect tomorrow; lowering is immediate.
+  // Stored shape: { maxMinutes, maxPosts, ytMaxMinutes, prevMaxMinutes, prevMaxPosts, prevYtMaxMinutes, changedDay }
+  const effectiveLimits = (s) => {
+    const cur = { ...DEFAULTS, ...(s || {}) };
+    if (cur.changedDay === today()) {
+      return {
+        maxMinutes: Math.min(cur.maxMinutes, cur.prevMaxMinutes ?? cur.maxMinutes),
+        maxPosts: Math.min(cur.maxPosts, cur.prevMaxPosts ?? cur.maxPosts),
+        ytMaxMinutes: Math.min(cur.ytMaxMinutes, cur.prevYtMaxMinutes ?? cur.ytMaxMinutes),
+      };
+    }
+    return { maxMinutes: cur.maxMinutes, maxPosts: cur.maxPosts, ytMaxMinutes: cur.ytMaxMinutes };
+  };
+
+  const isExhausted = (state, limits) =>
+    state.usedMs >= limits.maxMinutes * 60000 || state.posts >= limits.maxPosts;
+
+  // One summary for badge, popup and in-page counter.
+  // mode: "open" (budget left, feed on), "paused" (the user locked it), "done" (budget used up).
+  const summary = ({ settings, state, paused }) => {
+    const st = normState(state);
+    const l = effectiveLimits(settings);
+    const leftMs = Math.max(0, l.maxMinutes * 60000 - st.usedMs);
+    const leftPosts = Math.max(0, l.maxPosts - st.posts);
+    const mode = isExhausted(st, l) ? "done" : paused ? "paused" : "open";
+    return { mode, leftMs, leftPosts, limits: l };
+  };
+
+  // YouTube: watch time per day (only while a video actually plays), then all of YouTube is locked
+  // until midnight. Stored as ytState: { day, usedMs }. mode: "open" | "done".
+  const normYt = (s) => (s && s.day === today() ? s : { day: today(), usedMs: 0 });
+  const ytSummary = ({ settings, ytState }) => {
+    const st = normYt(ytState);
+    const limitMs = effectiveLimits(settings).ytMaxMinutes * 60000;
+    const leftMs = Math.max(0, limitMs - st.usedMs);
+    return { mode: leftMs > 0 ? "open" : "done", leftMs, limitMs, usedMs: st.usedMs };
+  };
+
+  const fmt = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return `${Math.floor(s / 60)}:${pad(s % 60)}`;
+  };
+
+  // Self-check: the page scripts report when a site changed so much that a protection no longer
+  // takes hold the normal way (id -> message; null = fine). Popup and toolbar icon show open problems
+  // until the same check passes again. The service worker does the writing (one queue, no lost
+  // updates between tabs); see writeHealth in background.js. Stored as health: { id: { msg, at } }.
+  const healthSeen = {};
+  const reportHealth = async (id, problem) => {
+    const msg = problem || null;
+    if (healthSeen[id] === msg) return;
+    healthSeen[id] = msg;
+    try {
+      await chrome.runtime.sendMessage({ health: { id, msg } });
+    } catch {
+      healthSeen[id] = undefined; // extension reloading: try again next time
+    }
+  };
+
+  // UI text (i18n.js). settings.lang "de"/"en" wins; unset = the browser's language, English if not German.
+  let lang = null;
+  const browserLang = () => {
+    try {
+      return chrome.i18n.getUILanguage();
+    } catch {
+      return navigator.language || "en";
+    }
+  };
+  const setLang = (v) => {
+    lang = v === "de" || v === "en" ? v : browserLang().toLowerCase().startsWith("de") ? "de" : "en";
+    return lang;
+  };
+  const getLang = () => lang || setLang(null);
+  const t = (key, ...subs) => {
+    const msgs = (typeof LFL_MSG !== "undefined" && LFL_MSG[getLang()]) || {};
+    return (msgs[key] ?? key).replace(/\$(\d)/g, (m, i) => String(subs[i - 1] ?? m));
+  };
+
+  // curfew (native app) connection, stored by the service worker as `curfew`:
+  // { connected, at, night: { active, until, until_hm }, limits, pending: [{ field, value, effective_at }] }.
+  // The night ends at `until` even if curfew can't be asked again (fails open only without curfew).
+  const nightActive = (n) => !!(n && n.active && (!n.until || Date.parse(n.until) > Date.now()));
+  const curfewConnected = (c) => !!(c && c.connected && Date.now() - c.at < 5 * 60000);
+
+  return { DEFAULTS, nightActive, curfewConnected, today, freshState, normState, effectiveLimits, isExhausted, summary, normYt, ytSummary, fmt, reportHealth, t, setLang, getLang };
+})();

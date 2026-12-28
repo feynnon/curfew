@@ -1,2 +1,6 @@
 build/
 .DS_Store
+extension/build/
+extension/node_modules
+extension/test/out/
+extension/dist/

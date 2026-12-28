@@ -1,0 +1,251 @@
+/* global LFL */
+// Service worker: toolbar badge, injecting the LinkedIn feed limit and the YouTube filter, live updates.
+// No network except reading this extension's own files. No tracking.
+importScripts("i18n.js", "shared.js");
+
+// Per site: files injected into its pages. Chrome reads them fresh from disk on every injection,
+// so a change to them goes live without reloading the extension.
+const SITES = [
+  { host: "www.linkedin.com", match: "https://www.linkedin.com/*", js: ["i18n.js", "shared.js", "night.js", "content.js"], css: ["night.css", "content.css"] },
+  { host: "www.youtube.com", match: "https://www.youtube.com/*", js: ["i18n.js", "shared.js", "night.js", "youtube.js"], css: ["night.css", "youtube.css"] },
+];
+const LIVE_FILES = [...new Set(SITES.flatMap((s) => [...s.js, ...s.css]))];
+const readCss = async (site) => (await Promise.all(site.css.map(readOwn))).join("\n");
+// Files only a full extension reload picks up.
+const CORE = ["manifest.json", "background.js", "shared.js", "i18n.js", "_locales/de/messages.json", "_locales/en/messages.json"];
+// Chrome adds update_url to the manifest of every Web Store install; an unpacked (dev) install has none.
+// Only the dev install polls its own files: a store package never changes on disk, it updates via the store.
+const DEV = !("update_url" in chrome.runtime.getManifest());
+const POLL_MINUTES = DEV ? 0.1 : 1; // 6 s in dev (unpacked may poll faster than the 30 s minimum); store: badge only
+
+// ---- badge -------------------------------------------------------------------------------
+async function updateBadge() {
+  const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "curfew"]);
+  LFL.setLang(data.settings?.lang);
+  if (LFL.nightActive(data.curfew?.night)) {
+    await chrome.action.setBadgeText({ text: LFL.t("badgeNight") });
+    await chrome.action.setBadgeBackgroundColor({ color: "#2b2a33" });
+    await chrome.action.setTitle({ title: LFL.t("tipNight", data.curfew.night.until_hm || "") });
+    return;
+  }
+  const s = LFL.summary(data);
+  const mins = Math.ceil(s.leftMs / 60000);
+  const problems = Object.values(data.health || {}).map((p) => p.msg);
+  // "!" = a site changed and a protection only works via its fallback or not at all (details in the popup).
+  const text = { open: String(mins), paused: LFL.t("badgeOff"), done: LFL.t("badgeDone") }[s.mode] + (problems.length ? "!" : "");
+  const color = { open: "#1d6b4f", paused: "#6b675f", done: "#a3332b" }[s.mode];
+  const title =
+    s.mode === "done"
+      ? LFL.t("tipDone")
+      : LFL.t("tipOpen", LFL.fmt(s.leftMs), s.leftPosts) + (s.mode === "paused" ? LFL.t("tipPaused") : "");
+  const y = LFL.ytSummary(data);
+  const ytLine = y.mode === "done" ? LFL.t("tipYtDone") : LFL.t("tipYt", LFL.fmt(y.leftMs));
+  const fullTitle = title + "\n" + ytLine + (problems.length ? "\n\n" + LFL.t("tipProblem") + problems.join("\n") : "");
+  await chrome.action.setBadgeText({ text });
+  await chrome.action.setBadgeBackgroundColor({ color });
+  if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: "#ffffff" });
+  await chrome.action.setTitle({ title: fullTitle });
+}
+
+// ---- reading own files -------------------------------------------------------------------
+const readOwn = async (f) => (await fetch(chrome.runtime.getURL(f), { cache: "no-store" })).text();
+async function hashOf(files) {
+  const text = (await Promise.all(files.map(readOwn))).join("\u0000");
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// ---- injection ---------------------------------------------------------------------------
+async function injectInto(tabId, site, css, oldCss) {
+  try {
+    if (oldCss && oldCss !== css) await chrome.scripting.removeCSS({ target: { tabId }, css: oldCss }).catch(() => {});
+    await chrome.scripting.insertCSS({ target: { tabId }, css });
+    await chrome.scripting.executeScript({ target: { tabId }, files: site.js, injectImmediately: true });
+  } catch (e) {
+    // Tab closed, error page or a different site by now: nothing to do.
+  }
+}
+
+// liveCss was a plain string (LinkedIn only) before 0.3.
+const cssBySite = (v) => (typeof v === "string" ? { "www.linkedin.com": v } : v || {});
+
+async function injectAllTabs(oldCssBySite = {}) {
+  const liveCss = {};
+  for (const site of SITES) {
+    const css = (liveCss[site.host] = await readCss(site));
+    const tabs = await chrome.tabs.query({ url: site.match });
+    await Promise.all(tabs.map((t) => injectInto(t.id, site, css, oldCssBySite[site.host])));
+  }
+  await chrome.storage.local.set({ liveCss, liveHash: await hashOf(LIVE_FILES) });
+}
+
+// Every real page load (not SPA route changes; the injected scripts handle those).
+chrome.webNavigation.onCommitted.addListener(
+  async (d) => {
+    if (d.frameId !== 0) return;
+    const site = SITES.find((s) => new URL(d.url).hostname === s.host);
+    if (site) injectInto(d.tabId, site, await readCss(site));
+  },
+  { url: SITES.map((s) => ({ hostEquals: s.host })) }
+);
+
+// ---- live updates ------------------------------------------------------------------------
+async function markLoaded() {
+  await chrome.storage.local.set({ coreHash: await hashOf(CORE) });
+}
+
+async function checkForUpdates() {
+  const { coreHash, liveHash, liveCss } = await chrome.storage.local.get(["coreHash", "liveHash", "liveCss"]);
+  const diskCore = await hashOf(CORE).catch(() => null);
+  if (!diskCore) return; // mid-copy or unreadable: try again next poll
+  if (coreHash && diskCore !== coreHash) {
+    // Manifest or service worker changed: Chrome must reload the extension from disk.
+    try {
+      JSON.parse(await readOwn("manifest.json")); // never reload into a half-written manifest
+    } catch {
+      return;
+    }
+    await chrome.storage.local.set({ lastReload: { at: Date.now(), from: coreHash, to: diskCore } });
+    chrome.runtime.reload();
+    return;
+  }
+  if (!coreHash) await markLoaded();
+  const diskLive = await hashOf(LIVE_FILES).catch(() => null);
+  if (diskLive && diskLive !== liveHash) await injectAllTabs(cssBySite(liveCss));
+}
+
+function ensureAlarm() {
+  chrome.alarms.get("tick", (a) => {
+    if (!a || a.periodInMinutes !== POLL_MINUTES) chrome.alarms.create("tick", { periodInMinutes: POLL_MINUTES });
+  });
+}
+
+chrome.alarms.onAlarm.addListener(async (a) => {
+  if (a.name !== "tick") return;
+  await updateBadge(); // also rolls the badge over at midnight
+  await syncCurfew(false);
+  if (DEV) await checkForUpdates();
+});
+
+// ---- curfew (native app) --------------------------------------------------------------------
+// curfew owns the limits (one rule for everything: lowering applies now, raising after 24 h) and the
+// Nachtruhe. We report today's usage and get back limits and whether the night runs. Without curfew
+// (e.g. a store install) sendNativeMessage fails and the extension works on its own as before.
+const HOST = "org.curfew.host";
+const SYNC_MS = 30000;
+let lastSync = 0;
+
+async function askCurfew(msg) {
+  return await chrome.runtime.sendNativeMessage(HOST, msg);
+}
+
+async function applyCurfewReply(r) {
+  if (!r || !r.ok) return;
+  const { settings = {}, curfew: old } = await chrome.storage.local.get(["settings", "curfew"]);
+  const curfew = { connected: true, at: Date.now(), night: r.night || null, limits: r.limits || {}, pending: r.pending || [], nachtruhe: r.nachtruhe };
+  const updates = { curfew };
+  const next = { ...settings };
+  let changed = false;
+  for (const k of ["maxMinutes", "maxPosts", "ytMaxMinutes"]) {
+    const v = r.limits?.[k];
+    if (Number.isFinite(v) && next[k] !== v) {
+      next[k] = v;
+      changed = true;
+    }
+  }
+  // curfew applies its own ratchet; the extension's "stricter of old and new today" no longer applies.
+  for (const k of ["prevMaxMinutes", "prevMaxPosts", "prevYtMaxMinutes", "changedDay"]) {
+    if (k in next) {
+      delete next[k];
+      changed = true;
+    }
+  }
+  if (changed) updates.settings = next;
+  const same = old && JSON.stringify({ ...old, at: 0 }) === JSON.stringify({ ...curfew, at: 0 });
+  if (!same || changed || !old || Date.now() - old.at > 60000) await chrome.storage.local.set(updates);
+}
+
+async function syncCurfew(force) {
+  if (!force && Date.now() - lastSync < SYNC_MS) return;
+  lastSync = Date.now();
+  const d = await chrome.storage.local.get(["settings", "state", "paused", "ytState", "health"]);
+  const li = LFL.normState(d.state);
+  const yt = LFL.normYt(d.ytState);
+  const msg = {
+    type: "sync",
+    version: chrome.runtime.getManifest().version,
+    day: LFL.today(),
+    limits: LFL.effectiveLimits(d.settings),
+    youtube: { usedMs: Math.round(yt.usedMs) },
+    linkedin: { usedMs: Math.round(li.usedMs), posts: li.posts, paused: !!d.paused },
+    problems: Object.values(d.health || {}).map((p) => p.msg),
+  };
+  try {
+    await applyCurfewReply(await askCurfew(msg));
+  } catch {
+    const { curfew } = await chrome.storage.local.get("curfew");
+    // Keep a running night until its end (fail closed); otherwise mark as not connected.
+    if (curfew?.connected) await chrome.storage.local.set({ curfew: { ...curfew, connected: false } });
+  }
+}
+
+// The popup changes limits through curfew.
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || !m.curfewSet) return;
+  (async () => {
+    try {
+      const r = await askCurfew({ type: "set", field: m.curfewSet.field, value: m.curfewSet.value });
+      await applyCurfewReply(r);
+      reply(r?.set || { result: "invalid" });
+    } catch (e) {
+      reply({ result: "error", message: String(e?.message || e) });
+    }
+  })();
+  return true;
+});
+
+// ---- self-check reports from the page scripts (see LFL.reportHealth) -----------------------
+let healthQueue = Promise.resolve();
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || !m.health) return;
+  const { id, msg } = m.health;
+  healthQueue = healthQueue
+    .then(async () => {
+      const { health = {} } = await chrome.storage.local.get("health");
+      if (msg ? health[id]?.msg === msg : !health[id]) return;
+      if (msg) health[id] = { msg, at: Date.now() };
+      else delete health[id];
+      await chrome.storage.local.set({ health });
+    })
+    .catch(() => {})
+    .then(() => reply(true));
+  return true; // reply comes asynchronously
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.state || changes.settings || changes.paused || changes.health || changes.ytState || changes.curfew)) updateBadge();
+});
+
+// Install, update and every reload (also the self-reload above).
+chrome.runtime.onInstalled.addListener(async () => {
+  const { settings } = await chrome.storage.local.get("settings");
+  if (!settings) await chrome.storage.local.set({ settings: { ...LFL.DEFAULTS } });
+  // Installs from before 0.4 were German-only: keep them German even if Chrome runs in English.
+  else if (!("lang" in settings)) await chrome.storage.local.set({ settings: { ...settings, lang: "de" } });
+  await markLoaded();
+  const { liveCss } = await chrome.storage.local.get("liveCss");
+  await injectAllTabs(cssBySite(liveCss)); // pick up LinkedIn/YouTube tabs that were already open
+  ensureAlarm();
+  updateBadge();
+});
+
+// Browser start: Chrome has just loaded the extension from disk.
+chrome.runtime.onStartup.addListener(async () => {
+  await markLoaded();
+  ensureAlarm();
+  updateBadge();
+});
+
+ensureAlarm();
+updateBadge();
+syncCurfew(true);

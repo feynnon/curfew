@@ -13,6 +13,11 @@ public struct Config: Codable, Equatable {
     public var extendWindowMinutes: Int = 5 // offered only in the last N minutes
     public var dimSeconds: Int = 60         // screen dims this long before the lock
     public var pending: [Pending] = []      // loosening changes, waiting 24 h
+    // Browser limits, enforced by the Chrome extension (nil = not set yet; the extension's own
+    // values are adopted on its first sync).
+    public var youtubeMinutes: Int? = nil   // YouTube watch time per day
+    public var linkedinMinutes: Int? = nil  // LinkedIn feed time per day
+    public var linkedinPosts: Int? = nil    // LinkedIn feed posts per day
 
     public init() {}
 
@@ -51,6 +56,10 @@ public func compare(field: String, old: String, new: String) -> Strictness? {
         guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
         if field == "words" && n < 1 { return nil }
         return n > o ? .tighter : .looser
+    case "youtubeMinutes", "linkedinMinutes", "linkedinPosts":
+        guard let n = Int(new), n >= 0, n <= 1440 else { return nil }
+        guard let o = Int(old) else { return .tighter } // first value: adopt
+        return n < o ? .tighter : .looser
     case "freeMinutes", "extendMinutes", "extendWindowMinutes":
         guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
         return n < o ? .tighter : .looser
@@ -61,7 +70,7 @@ public func compare(field: String, old: String, new: String) -> Strictness? {
     }
 }
 
-public let settableFields = ["start", "end", "words", "freeMinutes", "warnMinutes", "extendMinutes", "extendWindowMinutes", "dimSeconds", "enabled"]
+public let settableFields = ["start", "end", "words", "freeMinutes", "warnMinutes", "extendMinutes", "extendWindowMinutes", "dimSeconds", "enabled", "youtubeMinutes", "linkedinMinutes", "linkedinPosts"]
 
 extension Config {
     public func get(_ f: String) -> String? {
@@ -75,6 +84,9 @@ extension Config {
         case "extendWindowMinutes": return String(extendWindowMinutes)
         case "dimSeconds": return String(dimSeconds)
         case "enabled": return String(enabled)
+        case "youtubeMinutes": return youtubeMinutes.map(String.init) ?? ""
+        case "linkedinMinutes": return linkedinMinutes.map(String.init) ?? ""
+        case "linkedinPosts": return linkedinPosts.map(String.init) ?? ""
         default: return nil
         }
     }
@@ -89,6 +101,9 @@ extension Config {
         case "extendWindowMinutes": extendWindowMinutes = Int(v) ?? extendWindowMinutes
         case "dimSeconds": dimSeconds = Int(v) ?? dimSeconds
         case "enabled": enabled = Bool(v) ?? enabled
+        case "youtubeMinutes": youtubeMinutes = Int(v) ?? youtubeMinutes
+        case "linkedinMinutes": linkedinMinutes = Int(v) ?? linkedinMinutes
+        case "linkedinPosts": linkedinPosts = Int(v) ?? linkedinPosts
         default: break
         }
     }

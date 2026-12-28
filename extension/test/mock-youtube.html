@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>YouTube (mock)</title>
+<style>body{font:14px sans-serif;margin:0} ytd-app,ytd-browse,ytd-search,ytd-watch-flexy{display:block} #page{padding:16px}</style>
+</head>
+<body>
+<!-- Element names and nesting copied from the real YouTube (2026-12-11). -->
+<ytd-app>
+  <ytd-masthead id="masthead"><div id="container"><div id="start"><span id="logo">YouTube</span></div></div></ytd-masthead>
+  <div id="guide">
+    <ytd-guide-entry-renderer id="g-home"><a href="/" title="Home">Home</a></ytd-guide-entry-renderer>
+    <ytd-guide-entry-renderer id="g-shorts"><a title="Shorts">Shorts</a></ytd-guide-entry-renderer>
+    <ytd-guide-entry-renderer id="g-subs"><a href="/feed/subscriptions" title="Subscriptions">Subscriptions</a></ytd-guide-entry-renderer>
+  </div>
+  <div id="page"></div>
+</ytd-app>
+<script>
+  const shortsLockup = '<ytm-shorts-lockup-view-model-v2><ytm-shorts-lockup-view-model><a href="/shorts/abc">a short</a></ytm-shorts-lockup-view-model></ytm-shorts-lockup-view-model-v2>';
+  const video = (id) => `<ytd-rich-item-renderer class="vid"><a href="/watch?v=${id}">video ${id}</a></ytd-rich-item-renderer>`;
+  function render() {
+    const p = location.pathname, page = document.getElementById('page');
+    if (p.startsWith('/shorts/')) {
+      page.innerHTML = '<ytd-shorts id="shorts-player"><video></video>a short is playing</ytd-shorts>';
+    } else if (p === '/') {
+      page.innerHTML = `<ytd-browse page-subtype="home"><ytd-feed-filter-chip-bar-renderer id="home-chips">All · Music</ytd-feed-filter-chip-bar-renderer>
+        <ytd-rich-grid-renderer id="home-grid">${video(1)}${video(2)}</ytd-rich-grid-renderer></ytd-browse>
+        <ytd-video-preview><div id="inline-player"><video id="preview-video" muted></video></div></ytd-video-preview>`;
+    } else if (p === '/feed/subscriptions') {
+      page.innerHTML = `<ytd-browse page-subtype="subscriptions"><ytd-rich-grid-renderer id="subs-grid">${video(3)}
+        <ytd-rich-section-renderer id="subs-shorts"><ytd-rich-shelf-renderer is-shorts><ytd-rich-item-renderer>${shortsLockup}</ytd-rich-item-renderer></ytd-rich-shelf-renderer></ytd-rich-section-renderer>
+        ${video(4)}</ytd-rich-grid-renderer></ytd-browse>`;
+    } else if (p === '/results') {
+      page.innerHTML = `<ytd-search><yt-chip-cloud-chip-renderer id="chip-all">All</yt-chip-cloud-chip-renderer><yt-chip-cloud-chip-renderer id="chip-shorts">Shorts</yt-chip-cloud-chip-renderer>
+        <ytd-section-list-renderer><ytd-item-section-renderer id="results">
+          <ytd-video-renderer id="r-video"><a href="/watch?v=5">a video</a></ytd-video-renderer>
+          <grid-shelf-view-model id="r-shorts-shelf">${shortsLockup}</grid-shelf-view-model>
+          <ytd-video-renderer id="r-short"><ytd-thumbnail><a href="/shorts/xyz">a short as result</a></ytd-thumbnail></ytd-video-renderer>
+        </ytd-item-section-renderer></ytd-section-list-renderer></ytd-search>`;
+    } else if (p.startsWith('/@')) {
+      page.innerHTML = `<ytd-browse page-subtype="channels"><yt-tab-shape tab-title="Videos" id="tab-videos">Videos</yt-tab-shape><yt-tab-shape tab-title="Shorts" id="tab-shorts">Shorts</yt-tab-shape>
+        <ytd-item-section-renderer><ytd-shelf-renderer id="ch-videos">${video(6)}</ytd-shelf-renderer>
+        <ytd-shelf-renderer id="ch-shorts"><yt-horizontal-list-renderer>${shortsLockup}</yt-horizontal-list-renderer></ytd-shelf-renderer>
+        <ytd-reel-shelf-renderer id="ch-reel">${shortsLockup}</ytd-reel-shelf-renderer></ytd-item-section-renderer></ytd-browse>`;
+    } else if (p === '/watch') {
+      const vid = new URLSearchParams(location.search).get('v');
+      const lockup = (id, href) => `<yt-lockup-view-model class="sug" data-id="${id}"><a href="${href || '/watch?v=' + id}">suggestion ${id}</a></yt-lockup-view-model>`;
+      let list = '<ytd-ad-slot-renderer id="sug-ad">ad</ytd-ad-slot-renderer>' + lockup('s1') + lockup('s2') + lockup('mix', '/watch?v=m1&list=RDm1')
+        + lockup('short', '/shorts/q') + lockup('s3') + lockup('s4') + lockup('s5') + lockup('s6') + lockup('s7')
+        + '<ytd-continuation-item-renderer id="sug-more">loading more</ytd-continuation-item-renderer>';
+      const nComments = vid === 'few' ? 12 : 35;
+      const comments = Array.from({ length: nComments }, (_, i) => `<ytd-comment-thread-renderer class="cmt">comment ${i + 1}</ytd-comment-thread-renderer>`).join('')
+        + '<ytd-continuation-item-renderer id="cmt-more">loading more comments</ytd-continuation-item-renderer>';
+      page.innerHTML = `<ytd-watch-flexy video-id="${vid}"><div id="primary"><div id="player"><div id="movie_player" class="html5-video-player"><video id="main-video" width="320" height="180"></video></div><button class="ytp-size-button">theater</button></div><ytd-comments id="comments"><ytd-item-section-renderer id="sections"><div id="contents">${comments}</div></ytd-item-section-renderer></ytd-comments></div>
+        <div id="secondary"><div id="related"><yt-related-chip-cloud-renderer id="sug-chips">All · Related</yt-related-chip-cloud-renderer>
+        <ytd-watch-next-secondary-results-renderer><div id="items"><ytd-item-section-renderer><div id="contents">${list}</div></ytd-item-section-renderer></div></ytd-watch-next-secondary-results-renderer></div></div></ytd-watch-flexy>`;
+      // Like YouTube: the size button toggles the theater attribute.
+      page.querySelector('.ytp-size-button').onclick = (e) => { e.stopPropagation(); page.querySelector('ytd-watch-flexy').toggleAttribute('theater'); };
+    }
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  }
+  // A video that really plays (frames from a canvas), for the watch-time tests: window.playVideo(sel).
+  window.playVideo = (sel) => {
+    const v = document.querySelector(sel), c = document.createElement('canvas');
+    c.width = 32; c.height = 18;
+    const g = c.getContext('2d');
+    setInterval(() => { g.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); g.fillRect(0, 0, 32, 18); }, 100);
+    v.muted = v.hasAttribute('muted');
+    v.srcObject = c.captureStream(10);
+    return v.play().then(() => true, (e) => String(e));
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]'); if (!a) return;
+    e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); render();
+  });
+  window.addEventListener('popstate', render);
+  render();
+</script>
+</body>
+</html>

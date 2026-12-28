@@ -81,5 +81,39 @@ check(fmtCountdown(1799.2) == "30:00", "countdown rounds up")
 check(fmtCountdown(5) == "0:05", "countdown seconds")
 check(challengeWords(400).count == 400, "400 words")
 
+// browser limits: first value adopted, lower = now, higher = 24 h
+var cb = Config()
+check(requestChange(&cb, field: "youtubeMinutes", value: "60", now: t("2026-12-28 10:00")) == .applied && cb.youtubeMinutes == 60, "yt first value applied")
+check(requestChange(&cb, field: "youtubeMinutes", value: "45", now: t("2026-12-28 10:00")) == .applied && cb.youtubeMinutes == 45, "yt lower applies now")
+check(requestChange(&cb, field: "youtubeMinutes", value: "90", now: t("2026-12-28 10:00")) == .pending(t("2026-12-29 10:00")) && cb.youtubeMinutes == 45, "yt higher waits")
+check(requestChange(&cb, field: "linkedinPosts", value: "-1", now: t("2026-12-28 10:00")) == .invalid("Ungültiger Wert für linkedinPosts: -1"), "negative invalid")
+
+// native messaging host
+let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("curfew-test-\(UUID().uuidString)")
+let hs = Store(dir: tmp)
+var r = handleHostMessage(["type": "sync", "version": "0.6.0", "day": "2026-12-28", "limits": ["maxMinutes": 20, "maxPosts": 20, "ytMaxMinutes": 60],
+                           "youtube": ["usedMs": 600000], "linkedin": ["usedMs": 120000, "posts": 3, "paused": false]], store: hs, now: t("2026-12-28 15:00"), cal: cal)
+check((r["limits"] as? [String: Int]) == ["maxMinutes": 20, "maxPosts": 20, "ytMaxMinutes": 60], "host adopts extension limits")
+check(hs.loadConfig().youtubeMinutes == 60 && hs.loadBrowser().youtubeUsedMs == 600000, "host saved config and usage")
+check((r["night"] as? [String: Any])?["active"] as? Bool == false, "no night in the afternoon")
+r = handleHostMessage(["type": "sync", "limits": ["ytMaxMinutes": 999]], store: hs, now: t("2026-12-28 15:01"), cal: cal)
+check((r["limits"] as? [String: Int])?["ytMaxMinutes"] == 60, "later sync cannot loosen")
+r = handleHostMessage(["type": "set", "field": "ytMaxMinutes", "value": 30], store: hs, now: t("2026-12-28 15:02"), cal: cal)
+check((r["set"] as? [String: Any])?["result"] as? String == "applied" && (r["limits"] as? [String: Int])?["ytMaxMinutes"] == 30, "set lower via chrome")
+r = handleHostMessage(["type": "set", "field": "maxPosts", "value": 50], store: hs, now: t("2026-12-28 15:03"), cal: cal)
+check((r["set"] as? [String: Any])?["result"] as? String == "pending" && (r["pending"] as? [[String: Any]])?.first?["field"] as? String == "maxPosts", "set higher via chrome waits")
+r = handleHostMessage(["type": "sync"], store: hs, now: t("2026-12-28 22:00"), cal: cal)
+check((r["night"] as? [String: Any])?["active"] as? Bool == true && (r["night"] as? [String: Any])?["until_hm"] as? String == "06:00", "night block at 22:00")
+var su = State(); earlyUnlock(Config(), &su, now: t("2026-12-28 22:00")); try? hs.save(su)
+r = handleHostMessage(["type": "sync"], store: hs, now: t("2026-12-28 22:10"), cal: cal)
+check((r["night"] as? [String: Any])?["active"] as? Bool == true, "browser stays blocked after an early unlock")
+check(browserSilent(BrowserState(), chromeRunning: true, now: Date()) && !browserSilent(BrowserState(), chromeRunning: false, now: Date()), "silent extension detection")
+try? FileManager.default.removeItem(at: tmp)
+
+// framing roundtrip
+let pipe = Pipe()
+writeNativeMessage(["type": "sync", "n": 1], pipe.fileHandleForWriting); try? pipe.fileHandleForWriting.close()
+check(readNativeMessage(pipe.fileHandleForReading)?["n"] as? Int == 1, "native message framing")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

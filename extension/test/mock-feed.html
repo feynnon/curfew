@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed | LinkedIn (mock)</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; font:14px sans-serif; }
+  header { height:52px; display:flex; gap:16px; align-items:center; padding:0 16px; border-bottom:1px solid #ddd; }
+  main#workspace { height:calc(100vh - 53px); overflow-y:auto; display:flex; gap:24px; justify-content:center; }
+  .rail { width:200px; }
+  .col { width:550px; }
+  [role="listitem"] { height:520px; margin:8px 0; border:1px solid #ccc; border-radius:8px; padding:12px; box-sizing:border-box; }
+  #page { padding:24px; }
+</style>
+</head>
+<body>
+<!-- Structure copied from the real LinkedIn feed (2026-12-11): main#workspace scrolls,
+     [role=list][data-testid=mainFeed] holds [role=listitem][componentkey^=update-card] posts. -->
+<header>
+  <a href="/feed/" data-spa>Home</a>
+  <a href="/messaging/" data-spa id="nav-messaging">Messaging</a>
+  <a href="/jobs/" data-spa id="nav-jobs">Jobs</a>
+</header>
+<main id="workspace"></main>
+<script>
+  let n = 0;
+  function post() {
+    const li = document.createElement('div');
+    li.setAttribute('role', 'listitem');
+    li.setAttribute('componentkey', 'update-card-focus' + (n++));
+    li.innerHTML = '<div><h2>Feed post</h2><p>Post #' + n + '</p></div>';
+    return li;
+  }
+  function render() {
+    const main = document.getElementById('workspace');
+    main.scrollTop = 0;
+    main.innerHTML = '';
+    if (/^\/feed\/?$/.test(location.pathname)) {
+      n = 0;
+      main.innerHTML = '<aside class="rail" id="left-rail" aria-label="Sidebar">Profile</aside><div class="col"><div data-display-contents="true"><div role="list" data-testid="mainFeed" componentkey="container-update-list_mainFeed-lazy-container"></div></div></div><aside class="rail" id="right-rail" aria-label="Aside">Puzzle games · Add to your feed · Promoted</aside>';
+      const list = main.querySelector('[data-testid="mainFeed"]');
+      for (let i = 0; i < 5; i++) list.append(post());
+      main.onscroll = () => {
+        if (main.scrollTop + main.clientHeight > main.scrollHeight - 800) for (let i = 0; i < 5; i++) list.append(post());
+      };
+    } else {
+      main.onscroll = null;
+      main.innerHTML = '<div id="page"><h1 id="page-title">' + location.pathname + '</h1><p>Recruiter chat here</p></div>';
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-spa]');
+    if (!a) return;
+    e.preventDefault();
+    history.pushState({}, '', a.getAttribute('href'));
+    render();
+  });
+  window.addEventListener('popstate', render);
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+/* YouTube: no general feed, no Shorts, 5 suggestions next to a video. Search, subscriptions and channel pages stay complete.
+   Selectors checked against the real YouTube on 2026-12-11. YouTube keeps one <ytd-browse> whose
+   page-subtype switches between "home", "subscriptions", "channels", … so CSS alone can tell them apart. */
+
+/* 1. Home feed: video grid and topic chips gone, a quiet notice instead (inserted by youtube.js). */
+ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer,
+ytd-browse[page-subtype="home"] #chips-wrapper {
+  display: none !important;
+}
+#yfl-home {
+  display: none;
+}
+ytd-browse[page-subtype="home"] #yfl-home {
+  display: block;
+  max-width: 520px;
+  margin: 96px auto;
+  padding: 0 24px;
+  text-align: center;
+  color: #606060;
+  font: 400 16px/1.5 Roboto, Arial, sans-serif;
+}
+#yfl-home h2 {
+  margin: 0 0 8px;
+  color: #0f0f0f;
+  font: 500 22px/1.3 Roboto, Arial, sans-serif;
+}
+#yfl-home p {
+  margin: 0;
+}
+#yfl-home a {
+  color: #065fd4;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+/* YouTube's dark theme sets html[dark]. */
+html[dark] ytd-browse[page-subtype="home"] #yfl-home {
+  color: #aaaaaa;
+}
+html[dark] #yfl-home h2 {
+  color: #f1f1f1;
+}
+html[dark] #yfl-home a {
+  color: #3ea6ff;
+}
+
+/* 2. Next to a video: at most 5 suggested videos (youtube.js marks them .yfl-keep and the list
+   [data-yfl-list], found by video links, not by names; the named rules below only prevent a flash), nothing loads
+   on scroll, no topic chips, no ads. After the video: no end-screen grid. The playlist panel stays.
+   Real structure (2026-12-13): ytd-watch-next-secondary-results-renderer > #items > ytd-item-section-renderer
+   > #contents > yt-lockup-view-model …, ytd-continuation-item-renderer. */
+[data-yfl-list] > :not(.yfl-keep),
+ytd-watch-next-secondary-results-renderer #contents > :not(.yfl-keep),
+ytd-watch-next-secondary-results-renderer #items > :not(ytd-item-section-renderer):not(.yfl-keep),
+ytd-watch-next-secondary-results-renderer yt-lockup-view-model:not(.yfl-keep),
+ytd-watch-next-secondary-results-renderer ytd-compact-video-renderer:not(.yfl-keep),
+ytd-watch-next-secondary-results-renderer ytd-continuation-item-renderer,
+#related yt-related-chip-cloud-renderer,
+#related yt-chip-cloud-renderer,
+.ytp-endscreen-content,
+.ytp-ce-element,
+.ytp-autonav-endscreen {
+  display: none !important;
+}
+
+/* Comments: youtube.js hides every thread after the 30th and the "load more" trigger, then adds this line. */
+#yfl-comments-end {
+  margin: 8px 0 32px;
+  color: #606060;
+  font: 400 14px/1.5 Roboto, Arial, sans-serif;
+}
+html[dark] #yfl-comments-end {
+  color: #aaaaaa;
+}
+
+/* 3. Shorts, everywhere. */
+ytd-reel-shelf-renderer,
+ytd-rich-shelf-renderer[is-shorts],
+ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
+ytd-shelf-renderer:has(ytm-shorts-lockup-view-model),
+ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
+ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+ytd-video-renderer:has(a[href^="/shorts/"]),
+ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+ytm-shorts-lockup-view-model-v2,
+ytm-shorts-lockup-view-model,
+yt-tab-shape[tab-title="Shorts"],
+ytd-guide-entry-renderer:has(a[title="Shorts"]),
+ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+.yfl-hidden {
+  display: none !important;
+}
+
+/* 4. Daily watch budget (youtube.js). A thin line across the very top of the window fills up with the
+   time used; next to the YouTube logo a timer shows what's left (dimmed while nothing plays, red in the
+   last 5 minutes). Used up: everything in <body> but the notice is hidden, whatever YouTube calls it. */
+#yfl-line {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 2147483647;
+  background: rgba(127, 127, 127, 0.18);
+  pointer-events: none;
+}
+#yfl-line > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #1d6b4f;
+  transition: width 0.9s linear;
+}
+#yfl-line.yfl-low > span {
+  background: #c5221f;
+}
+#yfl-timer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 14px;
+  padding: 6px 14px 6px 12px;
+  border-radius: 999px;
+  background: #1d6b4f;
+  color: #ffffff;
+  font: 600 15px/20px Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.3s, opacity 0.3s;
+}
+/* Playing: a small play mark; nothing playing: pause mark and slightly muted. */
+#yfl-timer::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent currentColor;
+}
+#yfl-timer.yfl-idle {
+  opacity: 0.8;
+}
+#yfl-timer.yfl-idle::before {
+  width: 3px;
+  height: 10px;
+  border-width: 0 3px;
+  border-color: currentColor;
+}
+#yfl-timer.yfl-low {
+  background: #c5221f;
+  opacity: 1;
+}
+#yfl-timer.yfl-floating {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483646;
+  margin: 0;
+}
+
+html.yfl-blocked,
+html.yfl-blocked body {
+  overflow: hidden !important;
+}
+html.yfl-blocked body > :not(#yfl-block) {
+  display: none !important;
+}
+#yfl-block {
+  display: none;
+}
+html.yfl-blocked #yfl-block {
+  display: block;
+  max-width: 520px;
+  margin: 22vh auto 0;
+  padding: 0 24px;
+  text-align: center;
+  color: #606060;
+  font: 400 16px/1.5 Roboto, Arial, sans-serif;
+}
+#yfl-block h2 {
+  margin: 0 0 8px;
+  color: #0f0f0f;
+  font: 500 24px/1.3 Roboto, Arial, sans-serif;
+}
+#yfl-block p {
+  margin: 0;
+}
+html[dark].yfl-blocked body {
+  background: #0f0f0f !important;
+}
+html[dark] #yfl-block {
+  color: #aaaaaa;
+}
+html[dark] #yfl-block h2 {
+  color: #f1f1f1;
+}

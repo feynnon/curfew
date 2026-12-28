@@ -403,7 +403,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var screens: [NSScreen] {
         if let id = opts.testDisplay { return NSScreen.screens.filter { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id } }
-        return NSScreen.screens
+        // Agents' hidden test display (backstage's CGVirtualDisplay "Backstage") stays free at night.
+        let real = NSScreen.screens.filter { $0.localizedName != "Backstage" }
+        return real.isEmpty ? NSScreen.screens : real
     }
 
     func update() {

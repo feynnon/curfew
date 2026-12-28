@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Feed-Limit (LinkedIn + YouTube)"
+  },
+  "extDesc": {
+    "message": "LinkedIn: Feed mit Tagesbudget, Nachrichten/Jobs frei. YouTube: kein Empfehlungs-Feed, keine Shorts, nur 5 Vorschläge, Kinomodus."
+  },
+  "actionTitle": {
+    "message": "Feed-Limit"
+  }
+}

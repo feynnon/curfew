@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ship every commit on main to the dev Chrome (extension/build/ is what Chrome loads).
+[ "$(git branch --show-current)" = "main" ] || exit 0
+sh "$(git rev-parse --show-toplevel)/extension/scripts/deploy.sh"

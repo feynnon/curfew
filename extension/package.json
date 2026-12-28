@@ -1,0 +1,12 @@
+{
+  "name": "curfew-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/e2e.mjs && node test/store.mjs && node test/curfew.mjs",
+    "package": "sh scripts/package.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

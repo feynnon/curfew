@@ -1,0 +1,154 @@
+import Foundation
+
+// The Chrome extension (extension/) talks to curfew through Chrome's native messaging: Chrome starts
+// the `curfew` binary with the extension's origin as first argument and exchanges length-prefixed JSON
+// on stdin/stdout. curfew owns the limits (one ratchet for everything); the extension counts usage,
+// enforces the limits in the page and blocks YouTube and LinkedIn during the Nachtruhe.
+
+public let hostName = "org.curfew.host"
+
+/// What the extension last reported. Written by the host, read by `curfew status` and the app.
+public struct BrowserState: Codable, Equatable {
+    public var lastSync: Date? = nil
+    public var version: String? = nil
+    public var day: String? = nil
+    public var youtubeUsedMs: Int = 0
+    public var linkedinUsedMs: Int = 0
+    public var linkedinPosts: Int = 0
+    public var linkedinPaused: Bool = false
+    public var problems: [String] = []
+    public init() {}
+}
+
+/// Field names on the extension's side (its `settings`) and in curfew's config.
+public let browserFields: [(ext: String, cfg: String)] = [
+    ("ytMaxMinutes", "youtubeMinutes"),
+    ("maxMinutes", "linkedinMinutes"),
+    ("maxPosts", "linkedinPosts"),
+]
+
+extension Store {
+    var browserURL: URL { dir.appendingPathComponent("browser.json") }
+    public func loadBrowser() -> BrowserState {
+        guard let d = try? Data(contentsOf: browserURL), let b = try? Store.dec.decode(BrowserState.self, from: d) else { return BrowserState() }
+        return b
+    }
+    public func save(_ b: BrowserState) throws { try write(Store.enc.encode(b), browserURL) }
+}
+
+/// The night as the browser sees it: blocked while the screen lock runs and in the free time after an
+/// early unlock, i.e. from the lock until the end of the Nachtruhe.
+public func browserNight(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> Date? {
+    switch phase(cfg, state, now: now, cal: cal) {
+    case .locked(let until): return until
+    case .unlocked(_, let end): return end
+    default: return nil
+    }
+}
+
+func int(_ v: Any?) -> Int? {
+    if let i = v as? Int { return i }
+    if let d = v as? Double { return Int(d) }
+    if let s = v as? String { return Int(s) }
+    return nil
+}
+
+/// One request from the extension → one reply. `now` is injectable for tests.
+public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal: Calendar = .current) -> [String: Any] {
+    let iso = ISO8601DateFormatter()
+    let type = req["type"] as? String ?? "sync"
+    var reply: [String: Any] = ["ok": true, "type": type]
+    var setResult: [String: Any]? = nil
+
+    let (cfg, state) = store.withLock { () -> (Config, State) in
+        var c = store.loadConfig(); let s = store.loadState()
+        var changed = applyDuePending(&c, state: s, now: now, cal: cal)
+
+        if type == "sync" {
+            // First contact: adopt the extension's own limits, so nothing gets looser by connecting.
+            let local = req["limits"] as? [String: Any] ?? [:]
+            var adopted: [String: String] = [:]
+            for f in browserFields where c.get(f.cfg) == "" {
+                if let v = int(local[f.ext]), v >= 0 { c.setRaw(f.cfg, String(v)); adopted[f.cfg] = String(v) }
+            }
+            if !adopted.isEmpty { changed = true; store.log("browser_limits_adopted", adopted) }
+
+            var b = store.loadBrowser()
+            let first = b.lastSync == nil
+            b.lastSync = now
+            b.version = req["version"] as? String
+            b.day = req["day"] as? String
+            let yt = req["youtube"] as? [String: Any] ?? [:]
+            let li = req["linkedin"] as? [String: Any] ?? [:]
+            b.youtubeUsedMs = int(yt["usedMs"]) ?? 0
+            b.linkedinUsedMs = int(li["usedMs"]) ?? 0
+            b.linkedinPosts = int(li["posts"]) ?? 0
+            b.linkedinPaused = li["paused"] as? Bool ?? false
+            b.problems = req["problems"] as? [String] ?? []
+            try? store.save(b)
+            if first { store.log("browser_connected", ["version": b.version ?? "?"]) }
+        } else if type == "set" {
+            let extField = req["field"] as? String ?? ""
+            let value = int(req["value"]).map(String.init) ?? ""
+            if let f = browserFields.first(where: { $0.ext == extField || $0.cfg == extField }) {
+                let r = requestChange(&c, field: f.cfg, value: value, now: now)
+                switch r {
+                case .applied: setResult = ["result": "applied"]; changed = true; store.log("set", [f.cfg: value, "via": "chrome"])
+                case .unchanged: setResult = ["result": "unchanged"]; changed = true
+                case .pending(let at): setResult = ["result": "pending", "effective_at": iso.string(from: at)]; changed = true; store.log("set", [f.cfg: value, "via": "chrome"])
+                case .invalid(let m): setResult = ["result": "invalid", "message": m]
+                }
+            } else {
+                setResult = ["result": "invalid", "message": "Unbekannte Einstellung: \(extField)"]
+            }
+        }
+        if changed { try? store.save(c) }
+        return (c, s)
+    }
+
+    var limits: [String: Any] = [:]
+    for f in browserFields { if let v = Int(cfg.get(f.cfg) ?? "") { limits[f.ext] = v } }
+    reply["limits"] = limits
+    reply["pending"] = cfg.pending.compactMap { p -> [String: Any]? in
+        guard let f = browserFields.first(where: { $0.cfg == p.field }) else { return nil }
+        return ["field": f.ext, "value": Int(p.value) ?? 0, "effective_at": iso.string(from: p.effectiveAt)]
+    }
+    if let until = browserNight(cfg, state, now: now, cal: cal) {
+        reply["night"] = ["active": true, "until": iso.string(from: until), "until_hm": hm(until, cal)]
+    } else {
+        reply["night"] = ["active": false]
+    }
+    reply["nachtruhe"] = "\(cfg.start)-\(cfg.end)"
+    if let s = setResult { reply["set"] = s }
+    return reply
+}
+
+func hm(_ d: Date, _ cal: Calendar) -> String {
+    let c = cal.dateComponents([.hour, .minute], from: d)
+    return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+}
+
+// MARK: - Native messaging framing (4-byte little-endian length + UTF-8 JSON)
+
+public func readNativeMessage(_ h: FileHandle) -> [String: Any]? {
+    let lenData = h.readData(ofLength: 4)
+    guard lenData.count == 4 else { return nil }
+    let len = lenData.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self))) }
+    guard len > 0, len < 1 << 20 else { return nil }
+    let body = h.readData(ofLength: len)
+    guard body.count == len else { return nil }
+    return (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+}
+
+public func writeNativeMessage(_ obj: [String: Any], _ h: FileHandle) {
+    guard let body = try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]) else { return }
+    var len = UInt32(body.count).littleEndian
+    h.write(Data(bytes: &len, count: 4) + body)
+}
+
+/// Chrome is running but the extension hasn't checked in for a while (removed or turned off?).
+public func browserSilent(_ b: BrowserState, chromeRunning: Bool, now: Date, after: TimeInterval = 300) -> Bool {
+    guard chromeRunning else { return false }
+    guard let last = b.lastSync else { return true }
+    return now.timeIntervalSince(last) > after
+}
