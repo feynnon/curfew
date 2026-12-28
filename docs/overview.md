@@ -32,6 +32,14 @@ curfew-menu: status item in the menu bar (status, blocks, "lock now")
 - Efficient like C, with no GC, and memory-safe. That matters for a root daemon.
 - Mature libraries: `objc2-app-kit` for the native macOS window and menu bar, `tokio`, `serde`, `clap`, and an MCP SDK. Zig has no 1.0 yet and fewer system bindings, and it would be a new toolchain on this Mac. Rust is already set up for Sokki (sccache, build-slot).
 
+## UI: as little as possible (2026-12-25)
+curfew is driven through the CLI and agents (and MCP). The only UI left:
+- **Lock screen:** it has to exist, because that is the product.
+- **Menu-bar popover (dial):** status, today's blocks, „Jetzt sperren“. It is read-only, apart from that one button.
+- **Notifications:** 10 minutes before a block, at its start, at the end of an early unlock.
+
+There is no settings window. Blocks, rules, strict mode and history go through `curfew …` or an agent. The look is in `docs/design-system/` (Eclipse).
+
 ## Version 1 (Robin's case)
 
 - One block "Nachtruhe": daily 22:00 to 06:00, the whole screen, every display, every user.

@@ -2,6 +2,9 @@
 
 Canvas: https://claude.ai/artifact/Jo8P3iUDzvQyhkBiL3PLKh
 
+## Design system Eclipse (2026-12-25)
+Robin approved the dial window. Built from it and the Eclipse lock screen: https://claude.ai/artifact/61JDb2JAXixvBmj8bjjdRu, with a copy in `docs/design-system/` (tokens.json, README, component specs).
+
 ## Eclipse window (2026-12-25)
 Robin: Eclipse is close, but the window could be prettier. Four variants:
 1. **Dial** (recommended): a 24 h ring with each block as an arc and a dot for now. The countdown sits in the middle, and the menu-bar icon is the same ring.

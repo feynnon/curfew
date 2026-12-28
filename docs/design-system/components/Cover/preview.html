@@ -1,0 +1,53 @@
+<!-- @dsCard height=320 -->
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>curfew Eclipse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"><style>
+  html,body{margin:0;height:100%}
+  body{background:var(--ground);color:var(--ink);font-family:var(--font-sans);overflow:hidden}
+  .cover{position:relative;height:320px;overflow:hidden}
+  .art{position:absolute;top:0;left:480px;width:480px;height:320px;overflow:hidden}
+  .art svg{display:block;width:480px;height:320px}
+  .blk-ink{fill:var(--ink)}.blk-line{fill:var(--line)}.blk-hair{fill:var(--hairline)}.blk-trk{fill:var(--track)}
+  .eclipse{fill:var(--ground)}
+  .trk{fill:none;stroke:var(--track);stroke-width:var(--stroke-track)}
+  .ring{fill:none;stroke:var(--ink-dim);stroke-width:var(--stroke-track)}
+  .arc{fill:none;stroke:var(--ink);stroke-width:var(--stroke-arc);stroke-linecap:round}
+  .now{fill:var(--ink)}
+  .words{position:absolute;left:32px;right:32px;bottom:32px;max-width:440px}
+  .name{margin:0;font-size:96px;line-height:.95;font-weight:300;letter-spacing:-.03em;color:var(--ink)}
+  .tag{margin:12px 0 0 4px;font-size:14px;line-height:20px;color:var(--ink-muted)}
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 320" width="480" height="320">
+<!--
+  blocks      ink disc r=144 (the eclipsed sun, the identity) bleeding off the right · line 96×320 band and hairline 48×320 band behind it at the right edge · track 32×320 band — three greys plus ink on ground
+  arrangement one large disc with its eclipse (a ground disc offset 32px = space-8) over unequal vertical bands, all bleeding off top/bottom
+  pattern     concentric rings, from "One motif: the ring" — five 1.5px (stroke-track) rings at a space-6 pitch around the disc, plus one 3px (stroke-arc) block arc and the now-dot
+  scales      bands space-8/space-12/space-24 wide; ring pitch space-6; corners radius-none; strokes stroke-track and stroke-arc
+-->
+<rect class="blk-trk" x="256" y="0" width="32" height="320"/>
+<rect class="blk-hair" x="288" y="0" width="48" height="320"/>
+<rect class="blk-line" x="384" y="0" width="96" height="320"/>
+<circle class="ring" cx="336" cy="160" r="168"/>
+<circle class="ring" cx="336" cy="160" r="192"/>
+<circle class="trk" cx="336" cy="160" r="216"/>
+<circle class="trk" cx="336" cy="160" r="240"/>
+<circle class="blk-ink" cx="336" cy="160" r="144"/>
+<circle class="eclipse" cx="304" cy="160" r="136"/>
+<path class="arc" d="M 336 -8 A 168 168 0 0 1 504 160"/>
+<circle class="now" cx="217.2" cy="41.2" r="5"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">curfew Eclipse</h1>
+<p class="tag">Black, one ring, few words.</p>
+</div>
+</div>
+</body>
+</html>
