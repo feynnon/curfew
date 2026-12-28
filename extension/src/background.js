@@ -160,9 +160,26 @@ async function applyCurfewReply(r) {
       changed = true;
     }
   }
+  // curfew speaks German; a fresh install connected to it starts in German (the popup can switch).
+  if (!("lang" in next)) {
+    next.lang = "de";
+    changed = true;
+  }
   if (changed) updates.settings = next;
+  // Today's usage never goes down: after a reset of this extension's storage (reinstall, new id)
+  // curfew gives back what was already used today.
+  const u = r.usage;
+  if (u && u.day === LFL.today()) {
+    const got = await chrome.storage.local.get(["state", "ytState"]);
+    const yt = LFL.normYt(got.ytState);
+    if (u.youtubeUsedMs > yt.usedMs) updates.ytState = { ...yt, usedMs: u.youtubeUsedMs };
+    const li = LFL.normState(got.state);
+    if (u.linkedinUsedMs > li.usedMs || u.linkedinPosts > li.posts) {
+      updates.state = { ...li, usedMs: Math.max(li.usedMs, u.linkedinUsedMs), posts: Math.max(li.posts, u.linkedinPosts) };
+    }
+  }
   const same = old && JSON.stringify({ ...old, at: 0 }) === JSON.stringify({ ...curfew, at: 0 });
-  if (!same || changed || !old || Date.now() - old.at > 60000) await chrome.storage.local.set(updates);
+  if (!same || changed || !old || updates.ytState || updates.state || Date.now() - old.at > 60000) await chrome.storage.local.set(updates);
 }
 
 async function syncCurfew(force) {

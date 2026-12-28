@@ -29,6 +29,10 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
 - `night.js`/`night.css`: during curfew's night (lock until end, also after an early unlock) all of LinkedIn and
   YouTube shows only a notice; videos paused. Holds until `night.until` even if curfew stops answering.
 - Without curfew (store install) everything works as before, on its own.
+- curfew keeps today's usage (`browser.json`) and gives it back if the extension's storage was reset (reinstall,
+  new id): usage only grows within a day. A fresh install connected to curfew starts in German.
+- Lesson (28.12.): Chrome resolves symlinks when it loads an unpacked extension, so pointing the old folder at a new
+  one gives a *new* id with empty storage. Never move the folder Chrome loads; the id comes from its real path.
 - Tests: `test/curfew.mjs` runs the real `../build/curfew` as host (run `../scripts/build.sh` first).
 
 ## Map
@@ -42,7 +46,7 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
 | `src/shared.js` | Budget logic (`LFL.summary`), i18n `LFL.t`, `LFL.reportHealth` |
 | `src/i18n.js`, `src/_locales/` | UI texts (de/en); `_locales` only for manifest name/description |
 | `src/options.html/js` | Popup = options page (timer, lock toggle, budget, language) |
-| `build/` | **Generated, gitignored.** What the owner's Chrome loads (`~/PycharmProjects/linkedin-feed-limit/extension` is a symlink to it, so the extension id stayed `ogepebbaakcpehflgmmcbkobehdfkhjp`). Never edit. |
+| `build/` | **Generated, gitignored.** What the dev Chrome loads unpacked (id `fcijpdfopbihfjjebaflnipeeiiphfih`, derived from this path; the old feed-limit install had `ogepebbaakcpehflgmmcbkobehdfkhjp`). Never edit. |
 | `scripts/deploy.sh` | src/ of HEAD → build/ (run by curfew's git hooks `../.githooks` on `main`) |
 | `scripts/package.sh` | Chrome Web Store zip → `dist/` |
 | `scripts/store-assets.mjs` | Store screenshots → `store/de`, `store/en` |
@@ -51,7 +55,7 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
 
 ## How changes reach the owner (no clicks, no reinstall)
 
-the owner's Chrome (Profile 2) runs the **unpacked** extension from `build/` via the old path (id `ogepebbaakcpehflgmmcbkobehdfkhjp`,
+the owner's Chrome (Profile 2) runs the **unpacked** extension from `build/` (id `fcijpdfopbihfjjebaflnipeeiiphfih`,
 developer mode on). Commit on `main` → `.githooks/post-commit` runs `scripts/deploy.sh` → within ~6 s the service worker
 notices: page-script/CSS changes are re-injected into open tabs; changes to `CORE` files (manifest, background, shared,
 i18n, _locales) trigger `chrome.runtime.reload()`. New host permissions are granted without a click for unpacked installs.

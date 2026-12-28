@@ -94,6 +94,14 @@ await sw.evaluate(() => chrome.storage.local.set({ settings: { maxMinutes: 20, m
 await sync();
 check("raising in Chrome's storage is undone by curfew", (await sw.evaluate(() => chrome.storage.local.get("settings"))).settings.ytMaxMinutes === 45);
 
+// storage reset (reinstall): today's usage comes back from curfew
+await sw.evaluate(() => chrome.storage.local.set({ ytState: { day: LFL.today(), usedMs: 1800000 }, state: { day: LFL.today(), usedMs: 60000, posts: 7, seen: [] } }));
+await sync();
+await sw.evaluate(() => chrome.storage.local.remove(["ytState", "state"]));
+await sync();
+const back = await sw.evaluate(() => chrome.storage.local.get(["ytState", "state"]));
+check("storage reset: curfew gives today's usage back", back.ytState?.usedMs === 1800000 && back.state?.posts === 7, JSON.stringify(back));
+
 // Nachtruhe: started an hour ago
 const c3 = readConfig();
 c3.start = hm(new Date(Date.now() - 3600e3));

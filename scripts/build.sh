@@ -7,6 +7,12 @@ SW="swiftc -swift-version 5 -O"
 $SW Sources/Core/*.swift Tests/main.swift -o build/curfew-tests
 ./build/curfew-tests
 $SW Sources/Core/*.swift Sources/CLI/main.swift -o build/curfew
+# CLI smoke test on a throwaway data folder: every read-only command must run cleanly.
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+for c in status "status --json" config help "log 1"; do CURFEW_DIR="$T" ./build/curfew $c >/dev/null || { echo "CLI smoke test failed: curfew $c"; exit 1; }; done
+CURFEW_DIR="$T" ./build/curfew set youtube 30 >/dev/null && CURFEW_DIR="$T" ./build/curfew set linkedin-beitraege 10 >/dev/null && CURFEW_DIR="$T" ./build/curfew set youtube 60 >/dev/null && CURFEW_DIR="$T" ./build/curfew status >/dev/null || { echo "CLI smoke test failed: set/status"; exit 1; }
+rc=0; CURFEW_DIR="$T" ./build/curfew unlock >/dev/null || rc=$?
+[ "$rc" -eq 3 ] || { echo "CLI smoke test failed: unlock must refuse (exit $rc)"; exit 1; }
 APP=build/Curfew.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Fonts"
 $SW Sources/Core/*.swift Sources/App/main.swift -o "$APP/Contents/MacOS/Curfew"

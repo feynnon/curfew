@@ -107,6 +107,10 @@ check((r["night"] as? [String: Any])?["active"] as? Bool == true && (r["night"] 
 var su = State(); earlyUnlock(Config(), &su, now: t("2026-12-28 22:00")); try? hs.save(su)
 r = handleHostMessage(["type": "sync"], store: hs, now: t("2026-12-28 22:10"), cal: cal)
 check((r["night"] as? [String: Any])?["active"] as? Bool == true, "browser stays blocked after an early unlock")
+r = handleHostMessage(["type": "sync", "day": "2026-12-28", "youtube": ["usedMs": 0], "linkedin": ["usedMs": 0, "posts": 0]], store: hs, now: t("2026-12-28 22:20"), cal: cal)
+check((r["usage"] as? [String: Any])?["youtubeUsedMs"] as? Int == 600000 && (r["usage"] as? [String: Any])?["linkedinPosts"] as? Int == 3, "reset extension gets today's usage back")
+r = handleHostMessage(["type": "sync", "day": "2026-12-29", "youtube": ["usedMs": 1000]], store: hs, now: t("2026-12-29 10:00"), cal: cal)
+check((r["usage"] as? [String: Any])?["youtubeUsedMs"] as? Int == 1000, "new day starts from the extension's count")
 check(browserSilent(BrowserState(), chromeRunning: true, now: Date()) && !browserSilent(BrowserState(), chromeRunning: false, now: Date()), "silent extension detection")
 try? FileManager.default.removeItem(at: tmp)
 

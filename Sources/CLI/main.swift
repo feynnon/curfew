@@ -91,7 +91,7 @@ case "status":
                     "youtube": ["used_minutes": ytUsed / 60000, "limit_minutes": c.youtubeMinutes as Any],
                     "linkedin": ["used_minutes": liUsed / 60000, "posts": liPosts, "limit_minutes": c.linkedinMinutes as Any, "limit_posts": c.linkedinPosts as Any, "paused": b.linkedinPaused],
                     "problems": b.problems]
-    let names = Dictionary(uniqueKeysWithValues: aliases.map { ($0.value, $0.key) })
+    let names = Dictionary(aliases.map { ($0.value, $0.key) }, uniquingKeysWith: { a, b in min(a, b) })
     for p in c.pending { text += "\nwartet      \(names[p.field] ?? p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
     if !agentRunning() { text += "\nhinweis     Die curfew-App läuft nicht. `curfew doctor` hilft." }
     out(text, o)

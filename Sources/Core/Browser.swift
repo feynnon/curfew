@@ -59,6 +59,7 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
     let type = req["type"] as? String ?? "sync"
     var reply: [String: Any] = ["ok": true, "type": type]
     var setResult: [String: Any]? = nil
+    var usage: [String: Any]? = nil
 
     let (cfg, state) = store.withLock { () -> (Config, State) in
         var c = store.loadConfig(); let s = store.loadState()
@@ -77,13 +78,24 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
             let first = b.lastSync == nil
             b.lastSync = now
             b.version = req["version"] as? String
-            b.day = req["day"] as? String
+            let day = req["day"] as? String
             let yt = req["youtube"] as? [String: Any] ?? [:]
             let li = req["linkedin"] as? [String: Any] ?? [:]
-            b.youtubeUsedMs = int(yt["usedMs"]) ?? 0
-            b.linkedinUsedMs = int(li["usedMs"]) ?? 0
-            b.linkedinPosts = int(li["posts"]) ?? 0
+            let (ytMs, liMs, liPosts) = (int(yt["usedMs"]) ?? 0, int(li["usedMs"]) ?? 0, int(li["posts"]) ?? 0)
+            // Usage only grows during a day: if the extension's storage was reset (reinstalled, new id),
+            // curfew still knows what was used and gives it back below.
+            if day == nil {
+                // no usage in this message (e.g. a bare status ping): keep what we have
+            } else if b.day == day {
+                b.youtubeUsedMs = max(b.youtubeUsedMs, ytMs)
+                b.linkedinUsedMs = max(b.linkedinUsedMs, liMs)
+                b.linkedinPosts = max(b.linkedinPosts, liPosts)
+            } else {
+                (b.youtubeUsedMs, b.linkedinUsedMs, b.linkedinPosts) = (ytMs, liMs, liPosts)
+            }
+            if day != nil { b.day = day }
             b.linkedinPaused = li["paused"] as? Bool ?? false
+            usage = ["day": b.day ?? "", "youtubeUsedMs": b.youtubeUsedMs, "linkedinUsedMs": b.linkedinUsedMs, "linkedinPosts": b.linkedinPosts]
             b.problems = req["problems"] as? [String] ?? []
             try? store.save(b)
             if first { store.log("browser_connected", ["version": b.version ?? "?"]) }
@@ -120,6 +132,7 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
     }
     reply["nachtruhe"] = "\(cfg.start)-\(cfg.end)"
     if let s = setResult { reply["set"] = s }
+    if let u = usage { reply["usage"] = u }
     return reply
 }
 
