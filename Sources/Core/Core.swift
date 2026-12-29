@@ -214,16 +214,17 @@ public func lockStart(_ cfg: Config, _ state: State, _ n: Night) -> Date {
     return s
 }
 
-/// A "Jetzt sperren" counts for the night it was pressed for (within 24 h before its start).
-func manualStart(_ state: State, _ n: Night) -> Date? {
-    guard let m = state.manualLockStart, m > n.start.addingTimeInterval(-86400), m < n.end else { return nil }
+/// A "Jetzt sperren" counts for the night it was pressed for: after the end of the night before, before its own end.
+/// Pressed during a night it must not reach into the next one, or the whole next day is locked.
+func manualStart(_ state: State, _ n: Night, _ cal: Calendar = .current) -> Date? {
+    guard let m = state.manualLockStart, let before = cal.date(byAdding: .day, value: -1, to: n.end), m >= before, m < n.end else { return nil }
     return m
 }
 
 public func phase(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> Phase {
     guard cfg.enabled, let n = currentOrNextNight(cfg, now: now, cal: cal) else { return .off }
     var start = lockStart(cfg, state, n)
-    if let m = manualStart(state, n) { start = min(start, m) }
+    if let m = manualStart(state, n, cal) { start = min(start, m) }
     if now < start {
         let warn = now >= start.addingTimeInterval(TimeInterval(-cfg.warnMinutes * 60))
         return .free(lockAt: start, warn: warn)
@@ -255,7 +256,7 @@ public func extend(_ cfg: Config, _ state: inout State, now: Date, cal: Calendar
         return .notNow("Gerade läuft keine Sperre an.")
     }
     if state.extendedNight == n.key { return .used }
-    if manualStart(state, n) != nil { return .notNow("Die Sperre wurde von Hand gestartet.") }
+    if manualStart(state, n, cal) != nil { return .notNow("Die Sperre wurde von Hand gestartet.") }
     let window = TimeInterval(cfg.extendWindowMinutes * 60)
     if lockAt.timeIntervalSince(now) > window { return .notNow("Nur in den letzten \(cfg.extendWindowMinutes) Minuten möglich.") }
     state.extendedNight = n.key

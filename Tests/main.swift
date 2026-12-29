@@ -51,6 +51,16 @@ check(lockNow(cfg, &st, now: t("2026-12-28 20:00"), cal: cal) == t("2026-12-29 0
 check(phase(cfg, st, now: t("2026-12-28 20:30"), cal: cal) == .locked(until: t("2026-12-29 06:00")), "manual lock holds")
 check(phase(cfg, st, now: t("2026-12-29 07:00"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "manual lock gone next day")
 check(extend(cfg, &st, now: t("2026-12-28 20:01"), cal: cal) == .notNow("Gerade läuft keine Sperre an."), "no extend on manual lock")
+// pressed during a night (after a +5, or while it runs), it ends with that night
+for pressed in ["2026-12-28 21:46", "2026-12-28 22:30", "2026-12-29 05:59"] {
+    var sm = State(); sm.extendedNight = "2026-12-28"
+    _ = lockNow(cfg, &sm, now: t(pressed), cal: cal)
+    check(phase(cfg, sm, now: t("2026-12-29 06:00"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "lock at \(pressed): next morning free")
+    check(phase(cfg, sm, now: t("2026-12-29 14:00"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "lock at \(pressed): next day free")
+    check(phase(cfg, sm, now: t("2026-12-29 21:45"), cal: cal) == .locked(until: t("2026-12-30 06:00")), "lock at \(pressed): next night locks")
+}
+st = State(); _ = lockNow(cfg, &st, now: t("2026-12-29 06:00"), cal: cal)
+check(phase(cfg, st, now: t("2026-12-29 12:00"), cal: cal) == .locked(until: t("2026-12-30 06:00")), "locked by hand right after a night: counts for the next one")
 
 // ratchet
 var c = Config(); let now = t("2026-12-28 14:30")
