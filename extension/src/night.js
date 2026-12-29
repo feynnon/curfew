@@ -105,9 +105,10 @@
   });
   let timer = null;
   chrome.storage.local
-    .get(["momban", "settings"])
+    .get(["momban", "curfew", "settings"])
     .catch(() => ({}))
-    .then(({ momban, settings } = {}) => {
+    .then((data) => {
+      const { momban, settings } = LFL.withApp(data);
       night = momban?.night || null;
       nachtruhe = momban?.nachtruhe;
       LFL.setLang(settings?.lang);

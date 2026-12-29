@@ -12,7 +12,7 @@ let current = { mode: "open" };
 let connected = false;
 
 async function load() {
-  const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "momban"]);
+  const data = LFL.withApp(await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "momban", "curfew"]));
   const lang = LFL.setLang(data.settings?.lang);
   if (document.documentElement.lang !== lang) staticTexts();
   connected = LFL.mombanConnected(data.momban);

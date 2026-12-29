@@ -18,10 +18,20 @@ const CORE = ["manifest.json", "background.js", "shared.js", "i18n.js", "_locale
 const DEV = !("update_url" in chrome.runtime.getManifest());
 const POLL_MINUTES = DEV ? 0.1 : 1; // 6 s in dev (unpacked may poll faster than the 30 s minimum); store: badge only
 
+// What the app last said was stored as `curfew`, its name until 2026-12-29: take it over once, above all a
+// running night, which must hold even if the app doesn't answer.
+const moved = (async () => {
+  const { momban, curfew } = await chrome.storage.local.get(["momban", "curfew"]);
+  if (!curfew) return;
+  if (!momban) await chrome.storage.local.set({ momban: curfew });
+  await chrome.storage.local.remove("curfew");
+})().catch(() => {});
+
 // ---- badge -------------------------------------------------------------------------------
 // One look for every state; the word on it says which (docs/design.md: no colours).
 const BADGE = { ground: "#3a3a3a", text: "#ededed" };
 async function updateBadge() {
+  await moved;
   const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "momban"]);
   LFL.setLang(data.settings?.lang);
   if (LFL.nightActive(data.momban?.night)) {
@@ -134,11 +144,13 @@ chrome.alarms.onAlarm.addListener(async (a) => {
 // Nachtruhe. We report today's usage and get back limits and whether the night runs. Without Momban
 // (e.g. a store install) sendNativeMessage fails and the extension works on its own as before.
 const HOST = "org.momban.host";
+// An app from before the rename answers under its old name only. This code reaches Chrome before the new app does.
+const OLD_HOST = "org.curfew.host";
 const SYNC_MS = 30000;
 let lastSync = 0;
 
 async function askMomban(msg) {
-  return await chrome.runtime.sendNativeMessage(HOST, msg);
+  return await chrome.runtime.sendNativeMessage(HOST, msg).catch(() => chrome.runtime.sendNativeMessage(OLD_HOST, msg));
 }
 
 async function applyMombanReply(r) {
@@ -187,6 +199,7 @@ async function applyMombanReply(r) {
 async function syncMomban(force) {
   if (!force && Date.now() - lastSync < SYNC_MS) return;
   lastSync = Date.now();
+  await moved;
   const d = await chrome.storage.local.get(["settings", "state", "paused", "ytState", "health"]);
   const li = LFL.normState(d.state);
   const yt = LFL.normYt(d.ytState);

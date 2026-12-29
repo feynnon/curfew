@@ -170,6 +170,7 @@ case "doctor":
     if !agentRunning() { issues.append("Die Momban-App läuft nicht. Starten: launchctl kickstart gui/\(getuid())/org.momban.agent") }
     let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/org.momban.agent.plist")
     if !FileManager.default.fileExists(atPath: plist.path) { issues.append("LaunchAgent fehlt: scripts/install.sh ausführen.") }
+    if let old = oldInstallation(home: FileManager.default.homeDirectoryForCurrentUser) { issues.append(old) }
     let nmh = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google/Chrome/NativeMessagingHosts/\(hostName).json")
     if !FileManager.default.fileExists(atPath: nmh.path) { issues.append("Chrome-Anbindung fehlt: scripts/install.sh ausführen.") }
     if browserSilent(store.loadBrowser(), chromeRunning: chromeRunning(), now: Date()) { issues.append("Chrome läuft, aber die Momban-Erweiterung meldet sich nicht (entfernt oder ausgeschaltet?). chrome://extensions prüfen.") }

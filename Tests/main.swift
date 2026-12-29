@@ -172,6 +172,27 @@ check((r["usage"] as? [String: Any])?["youtubeUsedMs"] as? Int == 1000, "new day
 check(browserSilent(BrowserState(), chromeRunning: true, now: Date()) && !browserSilent(BrowserState(), chromeRunning: false, now: Date()), "silent extension detection")
 try? FileManager.default.removeItem(at: tmp)
 
+// the old name (OldName.swift): never defaults while the old folder holds the settings
+let home = FileManager.default.temporaryDirectory.appendingPathComponent("momban-home-\(UUID().uuidString)")
+let support = home.appendingPathComponent("Library/Application Support")
+func folder(_ env: [String: String] = [:]) -> String { dataFolder(home: home, env: env).lastPathComponent }
+check(folder() == "momban", "no installation: the new folder")
+var oc = Config(); oc.start = "21:15"; try! Store(dir: support.appendingPathComponent("curfew")).save(oc)
+check(folder() == "curfew" && Store(dir: dataFolder(home: home, env: [:])).loadConfig().start == "21:15", "only the old folder: its settings count")
+try! FileManager.default.createDirectory(at: support.appendingPathComponent("momban"), withIntermediateDirectories: true)
+check(folder() == "curfew", "an empty new folder changes nothing")
+try! FileManager.default.removeItem(at: support.appendingPathComponent("momban"))
+try! FileManager.default.createSymbolicLink(atPath: support.appendingPathComponent("momban").path, withDestinationPath: "momban")
+check(folder() == "curfew", "a move that stopped halfway: still the old folder")
+try! FileManager.default.removeItem(at: support.appendingPathComponent("momban"))
+try! FileManager.default.moveItem(at: support.appendingPathComponent("curfew"), to: support.appendingPathComponent("momban"))
+try! FileManager.default.createSymbolicLink(atPath: support.appendingPathComponent("curfew").path, withDestinationPath: "momban")
+check(folder() == "momban" && Store(dir: support.appendingPathComponent("curfew")).loadConfig().start == "21:15", "moved: the new folder, and the old name leads there")
+oc.words = 500; try! Store(dir: support.appendingPathComponent("curfew")).save(oc)
+check(Store(dir: support.appendingPathComponent("momban")).loadConfig().words == 500, "written under the old name, read under the new one")
+check(folder(["CURFEW_DIR": "/tmp/a"]) == "a" && folder(["CURFEW_DIR": "/tmp/a", "MOMBAN_DIR": "/tmp/b"]) == "b", "variables: the new one first, the old one still counts")
+try? FileManager.default.removeItem(at: home)
+
 // framing roundtrip
 let pipe = Pipe()
 writeNativeMessage(["type": "sync", "n": 1], pipe.fileHandleForWriting); try? pipe.fileHandleForWriting.close()

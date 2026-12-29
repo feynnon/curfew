@@ -20,11 +20,17 @@ check() {  # PATTERN WHY
 }
 check '(gho_|ghp_|xox[bp]-|sk-[a-zA-Z0-9]{20})' 'token-like strings'
 check '/Users/[a-z]+/' 'home directory paths'
-if [[ -f "$HOME/.config/momban/private-words" ]]; then
+words=
+for w in momban curfew; do  # curfew: the app's name until 2026-12-29
+  if [[ -z "$words" && -s "$HOME/.config/$w/private-words" ]]; then words="$HOME/.config/$w/private-words"; fi
+done
+if [[ -n "$words" ]]; then
   while IFS= read -r w; do
     [[ -z "$w" || "$w" == \#* ]] && continue
     check "$(printf '%s' "$w" | sed 's/[][\.*^$/]/\\&/g')" "private word"
-  done < "$HOME/.config/momban/private-words"
+  done < "$words"
+else
+  echo "WARNING: no list of private words, so names and numbers were NOT checked. Put them, one per line, into ~/.config/momban/private-words" >&2
 fi
 [[ $bad -eq 0 ]] && echo "privacy check: clean"
 exit $bad
