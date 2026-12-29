@@ -144,7 +144,8 @@ extension Model {
 struct LockView: View {
     @ObservedObject var m: Model
     var main: Bool
-    @SwiftUI.State private var shown = false
+    @SwiftUI.State private var shown: Bool
+    init(m: Model, main: Bool, shown: Bool = false) { self.m = m; self.main = main; _shown = SwiftUI.State(initialValue: shown) }
     var typing: Bool { main && m.typingStarted }
 
     var body: some View {

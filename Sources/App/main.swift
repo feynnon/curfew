@@ -209,11 +209,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// display came, went or changed size, or the lock tears itself down and up forever (flicker).
     @objc func screensChanged() {
         guard screenLayout() != builtFor else { return }
-        rebuilding = !shields.isEmpty; defer { rebuilding = false }
         tearDownShields(); tearDownDims(); update()
     }
     var builtFor: [String] = []
-    var rebuilding = false
+    /// Set once the lock has closed for this night: when a display comes or goes after that, black at once.
+    var lockClosed = false
     func screenLayout() -> [String] {
         screens.map { "\(($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0) \(NSStringFromRect($0.frame))" }.sorted()
     }
@@ -286,10 +286,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fade(p, to: 0, Motion.quick) { if !self.pillShown { p.orderOut(nil) } }
     }
     /// Fading is all that ever happens to a window; Reduce motion keeps it, because nothing moves.
-    func fade(_ w: NSWindow, to alpha: CGFloat, _ seconds: Double, then: @escaping () -> Void = {}) {
+    /// `then` runs exactly once, a second late at most: a sleeping display may lose the end of an animation.
+    func fade(_ w: NSWindow, to alpha: CGFloat, _ seconds: Double, then: @escaping () -> Void) {
+        var done = false
+        let finish = { if !done { done = true; then() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds + 1, execute: finish)
         NSAnimationContext.runAnimationGroup({ c in
             c.duration = seconds; c.timingFunction = CAMediaTimingFunction(name: .easeOut); w.animator().alphaValue = alpha
-        }, completionHandler: then)
+        }, completionHandler: finish)
     }
 
     // dim
@@ -311,13 +315,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // shield
     func showShields() {
+        let from: CGFloat = lockClosed ? 1 : 0
+        lockClosed = true
+        if screens.isEmpty { return } // nothing to cover; the next tick with a display does it
         if shields.isEmpty {
             model.store.log("shield_up")
             builtFor = screenLayout()
             let kiosk = opts.testDisplay == nil
             // Fades in on top of the dimmed screen, so it never gets brighter first.
             // When a display came or went during the lock, black at once.
-            let from: CGFloat = rebuilding ? 1 : 0
             shieldsSince = Date()
             for (i, s) in screens.enumerated() {
                 let w = KeyWindow(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -334,7 +340,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 shields.append(w)
             }
-            for w in shields { w.orderFrontRegardless(); if from < 1 { fade(w, to: 1, Motion.night) { self.tearDownDims() } } }
+            for w in shields { w.orderFrontRegardless(); if from < 1 { fade(w, to: 1, Motion.night) { w.alphaValue = 1; self.tearDownDims() } } }
             if from == 1 { tearDownDims() }
             hidePill(); closeMenu(); hidePointer(true)
             announce("Gute Nacht. Nachtruhe bis \(model.nightEnds). Zum vorzeitigen Entsperren einfach lostippen.")
@@ -358,23 +364,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
     }
-    /// `morning`: the black fades away. Keys, clicks, Dock and menu bar are back at once.
+    /// The lock's own windows always go at once, and with them the keys, the clicks and the hidden pointer.
+    /// `morning`: a picture of the lock stays in their place and fades. It takes no keys and no clicks.
     func tearDownShields(morning: Bool = false) {
-        guard !shields.isEmpty else { return }
+        // Before anything can return: without a display there are no shields, but the Dock and pointer must come back.
+        if opts.testDisplay == nil, NSApp.presentationOptions != [] { NSApp.presentationOptions = [] }
+        if morning { lockClosed = false }
         let leaving = shields; shields = []
-        if opts.testDisplay == nil { NSApp.presentationOptions = [] }
-        hidePointer(false)
-        for w in leaving {
-            w.ignoresMouseEvents = true
-            if morning { fade(w, to: 0, Motion.morning) { w.orderOut(nil) } } else { w.orderOut(nil) }
+        for (i, w) in leaving.enumerated() {
+            if morning { fadeAway(w, main: i == 0) }
+            w.onKey = nil; w.discardCursorRects(); w.orderOut(nil)
         }
-        model.store.log("shield_down")
+        hidePointer(false)
+        if !leaving.isEmpty { model.store.log("shield_down") }
+    }
+    func fadeAway(_ shield: NSWindow, main: Bool) {
+        let w = NSWindow(contentRect: shield.frame, styleMask: .borderless, backing: .buffered, defer: false) // borderless: never key
+        w.isReleasedWhenClosed = false; w.backgroundColor = .black; w.ignoresMouseEvents = true
+        w.level = shield.level; w.collectionBehavior = shield.collectionBehavior
+        w.contentView = NSHostingView(rootView: LockView(m: model, main: main, shown: true))
+        w.alphaValue = shield.alphaValue
+        w.setFrame(shield.frame, display: true); w.orderFrontRegardless()
+        fade(w, to: 0, Motion.morning) { w.orderOut(nil) }
     }
     var pointerHidden = false
     /// There is nothing to click on the lock screen, so no pointer lies on its words.
     func hidePointer(_ hide: Bool) {
         guard opts.testDisplay == nil, hide != pointerHidden else { return }
-        pointerHidden = hide; hide ? NSCursor.hide() : NSCursor.unhide()
+        pointerHidden = hide; if hide { NSCursor.hide() } else { NSCursor.unhide(); NSCursor.arrow.set() } // or the lock's empty cursor may stick
     }
 
     func ringIcon(_ part: CGFloat) -> NSImage {
