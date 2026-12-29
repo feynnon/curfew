@@ -8,9 +8,9 @@ BUILD="${MOMBAN_BUILD:-build}"  # tests: a stand-in for the app
 . scripts/migrate.sh
 migrate_check "$BUILD/momban"
 
-launchctl bootout "gui/$(id -u)/org.momban.agent" 2>/dev/null || true
+# Everything is put in place while the lock keeps running, so that it is gone only for the stop and the start.
 mkdir -p "$HOME/Applications" "$HOME/.local/bin" "$HOME/Library/LaunchAgents"
-rm -rf "${HOME:?}/Applications/Momban.app"; cp -R "$BUILD/Momban.app" "$NEW_APP"
+rm -rf "${HOME:?}/Applications/Momban.app.new" "${HOME:?}/Applications/Momban.app.old"; cp -R "$BUILD/Momban.app" "$NEW_APP.new"
 install -m 755 "$BUILD/momban" "$NEW_CLI"
 
 # Chrome extension (extension/): native messaging host = the momban CLI. Allowed: the unpacked dev
@@ -35,8 +35,6 @@ for name in ("org.momban.host", "org.curfew.host"):
 PY
 done
 
-migrate_stop_old
-migrate_data
 cat > "$NEW_PL.new" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,9 +49,17 @@ cat > "$NEW_PL.new" <<PL
 <key>StandardErrorPath</key><string>$HOME/Library/Logs/momban.log</string>
 </dict></plist>
 PL
+migrate_data
+
+watcher_start
+boot_out org.momban.agent "$NEW_APP" || exit 1
+migrate_stop_old
+if [ -e "$NEW_APP" ]; then mv "$NEW_APP" "$NEW_APP.old"; fi
+mv "$NEW_APP.new" "$NEW_APP"
 put_agent "$NEW_PL.new" "$OLD_PL" "$NEW_PL"
 boot_in "$NEW_PL"
 migrate_finish
+rm -rf "${HOME:?}/Applications/Momban.app.old"
 
 git config core.hooksPath .githooks 2>/dev/null || true
 [ -d extension/build ] || sh extension/scripts/deploy.sh

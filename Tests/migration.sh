@@ -6,10 +6,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 REAL=$(command -v python3); T=$(mktemp -d); mkdir -p "$T/bin" "$T/build/Momban.app/Contents/MacOS"
-export TMP_ROOT="$T" PATH="$T/bin:$PATH"; unset MOMBAN_DIR CURFEW_DIR
+export TMP_ROOT="$T" PATH="$T/bin:$PATH" MIGRATE_WATCH=1; unset MOMBAN_DIR CURFEW_DIR
 failed=0; n=0
 check() { n=$((n + 1)); if [ "$2" != "$3" ]; then failed=1; echo "FAIL $CASE: $1: \"$2\", want \"$3\""; fi; }
-stop_all() { pkill -f "$T/stand-in"; true; }
+stop_all() { pkill -f "migrate.sh watch [0-9]+ $T/"; pkill -f "$T/keeper"; pkill -f "$T/stand-in"; true; }
 cleanup() { stop_all; rm -rf "${T:?}"; }
 trap cleanup EXIT
 
@@ -23,8 +23,13 @@ case $1 in *Curfew) name=curfew;; *) name=momban;; esac
 d="$HOME/Library/Application Support/$name"
 [ -e "$d/config.json" ] || [ -e "$TMP_ROOT/fresh" ] || echo "$name started without settings" >> "$TMP_ROOT/broken"
 mkdir -p "$d"; echo '{"event":"agent_start"}' >> "$d/events.ndjson"
-[ ! -e "$TMP_ROOT/crash-$name" ] || exit 1
+[ ! -e "$TMP_ROOT/crash-$name" ] || { sleep "$(cat "$TMP_ROOT/crash-$name")"; exit 1; }
 while :; do sleep 0.5; done
+A
+cat > "$T/keeper" <<'A'
+#!/bin/bash
+# KeepAlive with a ThrottleInterval of 5 seconds
+while :; do "$TMP_ROOT/stand-in" "$APP"; sleep 5; done  # not an argument, or pgrep takes the keeper for the app
 A
 cat > "$T/bin/launchctl" <<'A'
 #!/bin/bash
@@ -34,13 +39,13 @@ label=${2##*/}; mkdir -p "$HOME/agents"
 pid="$HOME/agents/$label"
 case $1 in
   print) [ -e "$pid" ];;
-  bootout) [ -e "$pid" ] || exit 3; kill "$(cat "$pid")" 2>/dev/null; rm "$pid"; [ "$label" != org.curfew.agent ] || die stopped;;
+  bootout) [ -e "$pid" ] || exit 3; k=$(cat "$pid"); rm "$pid"; c=$(pgrep -P "$k"); kill "$k" $c 2>/dev/null; die "stopped-$label";;
   bootstrap)
     [ "$label" != org.momban.agent ] || die before-start
     [ ! -e "$TMP_ROOT/refuse-$label" ] && [ ! -e "$pid" ] || exit 5
-    ! pgrep -f "$TMP_ROOT/stand-in $HOME/" >/dev/null || echo "two locks" >> "$TMP_ROOT/broken"
-    nohup "$TMP_ROOT/stand-in" "$(plutil -extract ProgramArguments.0 raw "$3")" >/dev/null 2>&1 & echo $! > "$pid"
-    [ "$label" != org.momban.agent ] || die started;;
+    ! pgrep -f "$TMP_ROOT/stand-in $HOME/Applications/[CM]" >/dev/null || echo "two locks" >> "$TMP_ROOT/broken"
+    APP=$(plutil -extract ProgramArguments.0 raw "$3") nohup "$TMP_ROOT/keeper" >/dev/null 2>&1 & echo $! > "$pid"
+    die "started-$label";;
 esac
 A
 cat > "$T/bin/python3" <<A
@@ -57,7 +62,7 @@ cat > "$T/bin/mv" <<A
 case "\${@: -1}" in *org.curfew.agent.plist) [ "\$(cat "$T/die" 2>/dev/null)" != agent ] || { rm "$T/die"; kill -9 \$PPID; };; esac
 exit 0
 A
-chmod +x "$T/bin/"* "$T/stand-in"
+chmod +x "$T/bin/"* "$T/stand-in" "$T/keeper"
 
 hm() { date -v "$1" +%H:%M; }
 new_home() {  # CASE [START END]: an empty home; with an old installation unless CASE is "fresh"
@@ -89,7 +94,8 @@ login() {  # what macOS does with the LaunchAgents
   local p; for p in "$H/Library/LaunchAgents/"*.plist; do launchctl bootstrap gui/0 "$p"; done
 }
 data() { (cd "$S/$1" && cat config.json state.json browser.json backup/x && head -1 events.ndjson); }
-running() { pgrep -fl "$T/stand-in $H/" | sed 's/.*\///' | tr '\n' ' '; }
+# [CM]: so that one pgrep never finds another one looking for the same
+running() { pgrep -fl "$T/stand-in $H/Applications/[CM]" | sed 's/.*\///' | tr '\n' ' '; }
 install_() { MOMBAN_BUILD="$T/build" bash -c 'scripts/install.sh; exit $?' > "$T/out" 2>&1; code=$?; }
 agents() { ls "$H/Library/LaunchAgents" | tr '\n' ' '; }
 same_data() { check "data" "$(data "$1")" "$(cat "$T/before")"; }
@@ -106,6 +112,10 @@ unmoved() {  # the old lock runs, everything is as it was
   check "old command" "$(curfew_)" "old command"; check "a real folder" "$([ -L "$S/curfew" ] && echo link)" ""
   check "nothing went wrong on the way" "$(cat "$T/broken" 2>/dev/null)" ""
 }
+lock_again() {  # [NAME]: killed without a lock running: one is back within seconds, without anyone doing anything
+  local i r; for i in {1..40}; do r=$(running); [ -z "$r" ] || break; sleep 0.2; done
+  if [ -n "${1:-}" ]; then check "a lock is back" "$r" "$1 "; else check "a lock is back" "$(wc -w <<<"$r" | tr -d ' ')" 1; fi
+}
 curfew_() { "$H/.local/bin/curfew" "$@"; }
 momban_() { "$H/.local/bin/momban" "$@"; }
 set_start() { python3 - "$S/momban/config.json" "$1" <<'P'
@@ -114,7 +124,7 @@ c = json.load(open(sys.argv[1])); c["start"] = sys.argv[2]; json.dump(c, open(sy
 P
 }
 
-new_home move; install_; moved
+new_home move; MIGRATE_WATCH= install_; moved  # once with the real time
 check "log" "$(cat "$H/Library/Logs/momban.log")" "old line"
 keys() { python3 -c 'import json,sys; d=json.load(sys.stdin); d.pop("seconds_left"); print(d)'; }
 check "curfew status --json" "$(curfew_ status --json | keys)" "$(momban_ status --json | keys)"
@@ -139,25 +149,41 @@ scripts/migrate.sh back > "$T/out" 2>&1; code=$?; check "back ($(cat "$T/out"))"
 check "a change made meanwhile is still there" "$(grep -c '"words": 500' "$S/curfew/config.json")" 1
 check "Chrome hosts" "$(ls "$host")" org.curfew.host.json
 CASE=again; install_; moved
+data momban > "$T/before"; echo started-org.curfew.agent > "$T/die"; scripts/migrate.sh back >/dev/null 2>&1
+CASE=back-killed; check "killed late: the old app is there twice" "$(ls -d "$S/momban-before-rename/Curfew.app" "$H/Applications/Curfew.app" 2>/dev/null | wc -l | tr -d ' ')" 2
+echo newer > "$H/Applications/Curfew.app/newer"; install_; moved
+check "the last used old app is the one kept" "$(cat "$S/momban-before-rename/Curfew.app/newer")" newer
+check "agents see the lock running" "$(curfew_ status --json | grep -c '"agent_running":true')" 1
+echo stopped-org.momban.agent > "$T/die"; scripts/migrate.sh back >/dev/null 2>&1; CASE=back-killed-early; lock_again Curfew
+scripts/migrate.sh back > "$T/out" 2>&1; code=$?; check "back, a second time ($(cat "$T/out"))" "$code" 0; unmoved
+CASE=old-installer; install_; moved  # then someone runs the old install.sh from another branch
+cp -R "$S/momban-before-rename/Curfew.app" "$H/Applications/"; cp "$S/momban-before-rename/curfew" "$H/.local/bin/"; cp "$S/momban-before-rename/org.curfew.agent.plist" "$H/Library/LaunchAgents/"
+launchctl bootstrap gui/0 "$H/Library/LaunchAgents/org.curfew.agent.plist"; sleep 0.3; check "two locks, as expected" "$(cat "$T/broken")" "two locks"; rm "$T/broken"
+install_; moved
 
 new_home night "$(hm -1H)" "$(hm +5H)"; install_; check "exit code" "$code" 3; unmoved
 new_home soon "$(hm +10M)" "$(hm +8H)"; install_; check "exit code" "$code" 3; unmoved
 new_home screen-free "$(hm -2H)" "$(hm +5H)"; sed -i '' "s/{\"enabled\"/{\"screenEnd\": \"$(hm -1H)\", \"enabled\"/" "$S/curfew/config.json"; data curfew > "$T/before"
 install_; check "exit code" "$code" 3; unmoved
 new_home two-folders; mkdir "$S/momban"; echo '{}' > "$S/momban/config.json"; install_; check "exit code" "$code" 3; unmoved
-new_home crash; touch "$T/crash-momban"; install_; check "exit code" "$code" 1; unmoved
+new_home crash; echo 0 > "$T/crash-momban"; install_; check "exit code" "$code" 1; unmoved
+new_home crash-late; echo 4 > "$T/crash-momban"; MIGRATE_WATCH= install_; check "exit code" "$code" 1; unmoved
 new_home refused; touch "$T/refuse-org.momban.agent"; install_; check "failed" "$((code != 0))" 1; unmoved
 new_home no-rename; touch "$T/no-rename"; install_; check "exit code" "$code" 1; unmoved
 
-for at in stopped renamed agent before-start started; do for then in install login; do  # killed halfway, then run again
+for at in renamed stopped-org.curfew.agent agent before-start started-org.momban.agent; do for then in install login; do  # killed halfway, then run again
   new_home "killed-$at-$then"; echo "$at" > "$T/die"; install_; check "killed" "$code" 137
   for name in curfew momban; do [ ! -e "$S/$name/config.json" ] || same_data $name; done
   check "LaunchAgents" "$(ls "$H/Library/LaunchAgents/"*.plist | wc -l | tr -d ' ')" 1
-  if [ $then = login ]; then  # the Mac restarts in between
-    stop_all; rm -f "${H:?}/agents/"*; sleep 0.3; login; sleep 0.5; check "locks after a login" "$(running | wc -w | tr -d ' ')" 1
+  if [ $then = login ]; then  # a lock comes back by itself, then the Mac restarts
+    lock_again; sleep 1; stop_all; rm -f "${H:?}/agents/"*; sleep 0.3; login; sleep 0.5; check "locks after a login" "$(running | wc -w | tr -d ' ')" 1
   fi
   install_; moved
 done; done
+
+new_home update; install_; for at in stopped-org.momban.agent before-start; do  # an ordinary update, killed
+  echo "$at" > "$T/die"; install_; check "killed" "$code" 137; lock_again Momban
+done; install_; moved
 
 new_home fresh; install_; check "exit code ($(tail -2 "$T/out"))" "$code" 0; check "lock" "$(running)" "Momban "
 check "no trace of the old name" "$(find "$H" -iname '*curfew*' -o -name '*before-rename')" ""
