@@ -10,8 +10,9 @@ curfew ends the day. Its look is called Eclipse: black, one thin ring, few words
 
 1. **It gets out of the way.** A good screen at night is one you don't want to look at.
    If something can be left out, leave it out.
-2. **It states facts.** What applies now, until when, what happens next. It doesn't
-   praise, blame, joke or persuade.
+2. **It states facts.** What applies now, until when, what happens next. Its words don't
+   praise, blame, joke or persuade. There is one wink, and it is a picture: the door you
+   meet while typing.
 3. **It tells the truth.** No way out is hidden, none is advertised. A button that does
    nothing doesn't exist.
 
@@ -74,13 +75,13 @@ stay inside its ring.
 ## The ring
 
 The one motif. It always answers "how much of it is over?" and fills clockwise from the
-top. Nothing else is decoration, and nothing else is round without being a button.
+top. Nothing is decoration, and nothing else is round without being a button. Only while
+someone types does its line become something else: a floor, a door and a person (see Typing).
 
 | Where | What fills it | Size |
 |---|---|---|
 | pill | the time until the lock | 22 |
 | lock screen, notice in Chrome | the night | 460, at most half the screen's height |
-| typing | the words | 96, top centre |
 | popup in Chrome | the day's budget for the feed | 232 |
 | menu | **a dial instead:** 24 hours, midnight on top, the night as an arc, a dot for now | 232 |
 
@@ -123,25 +124,52 @@ the ring; the way out at the bottom, in one sentence. No clock, no button, no po
 ## Typing
 
 One word at a time in the middle, its typed letters `ink`, the rest `ink-muted`. The word
-before is `ink-dim`, the next one `ink-muted`. The ring counts the words; the number stands
-below. A wrong key: the word goes grey and shakes once. No sound, no red, nothing is lost.
-It is meant to be long, not hard: words are short, familiar and lower case.
+before is `ink-dim`, the next one `ink-muted`; the number stands below. A word is finished
+with its last letter and the next one is there at once: no key between words, and a space or
+Return from habit does nothing. A wrong key: the word goes grey and shakes once. No sound, no
+red, nothing is lost. It is meant to be long, not hard: words are short, familiar and lower case.
+
+**The door.** With the first letter the ring shrinks into the head of a person who holds a
+door shut from the other side. The floor is the ring's line laid flat: `track`, and `ink` as
+far as the words have got, 640 wide. The door stands where the light ends.
+
+| Words typed | The person |
+|---|---|
+| to 8 % | leans on the door, a hand in the pocket |
+| to 30 % | digs the heels in |
+| to 62 % | turns round and pushes |
+| to 93 % | puts the whole weight into it |
+| the rest | runs out of floor, and with the last word falls |
+
+A letter nudges the door, a word moves it and the person takes a step, a wrong key lets them
+push it back a little; what is typed stays typed. The rules for the picture:
+
+- Only here. The resting lock screen, pill, menu and Chrome have no figures.
+- It always shows how far you are, and it says nothing: no face, no text, no sound.
+- Same line as the ring, same two colours, outlined (`stroke-figure`).
+- It moves only after a key and then stands still. The lock is up for hours.
+- VoiceOver doesn't mention it; it reads the word and the count.
+
+✗ a second character, a name, a reaction to how fast someone types
 
 ## Motion
 
-Things fade; only the ring and a wrong word move. Times are tokens.
+Things fade; only the ring, a wrong word and the person at the door move. Times are tokens.
 
 | | |
 |---|---|
-| pill arrives, ring moves up when typing starts | 400 ms |
-| pill leaves, arc grows by a word | 200 ms |
+| pill arrives, the ring becomes the head when typing starts | 400 ms |
+| pill leaves, texts come and go | 200 ms |
 | wrong key | 300 ms, 8 to each side |
+| the door after a key | 360 ms, slowing down |
+| the fall after the last word | 900 ms; the lock doesn't wait for it |
 | the lock closes: from the dimmed screen to black, then the words | 1.5 s |
 | the lock opens in the morning | 1 s |
 
 - Before the lock the screen dims for a minute. From there it only gets darker.
 - Keys and clicks belong to the lock from its first moment, whatever is still fading.
-- With "Reduce motion" nothing changes its place or size; fading stays.
+- With "Reduce motion" nothing glides, swings or falls; fading stays. The door then stands in
+  its new place with every word.
 
 ✗ anything that loops, bounces or pulses
 

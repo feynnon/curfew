@@ -191,10 +191,9 @@ footer { padding-top: 144px; }
 
 <section id="ring">
   <h2>Der Ring sagt, wie viel davon vorbei ist.</h2>
-  <p>Er füllt sich im Uhrzeigersinn, von oben. Er ist das einzige Motiv und nie Schmuck.<span class="aside"> Der Ring links oben zählt gerade, wie viel dieser Seite du gelesen hast.</span></p>
+  <p>Er füllt sich im Uhrzeigersinn, von oben. Er ist das einzige Motiv und nie Schmuck. Nur beim Tippen wird aus seiner Linie etwas anderes: <a href="#tippen">jemand an einer Tür</a>.<span class="aside"> Der Ring links oben zählt gerade, wie viel dieser Seite du gelesen hast.</span></p>
   <div class="stage wide"><div class="sizes">
     <div>{{RING 22 40 2.5}}<span class="body">Pille</span><span class="cap">Zeit bis zur Sperre · 22</span></div>
-    <div>{{RING 96 32}}<span class="body">Beim Tippen</span><span class="cap">Wörter · 96</span></div>
     <div>{{RING 200 62}}<span class="body">Sperre und Chrome</span><span class="cap">die Nacht · 460</span></div>
     <div>{{DIAL}}<span class="body">Menü</span><span class="cap">24 Stunden, Punkt für jetzt · 232</span></div>
   </div></div>
@@ -244,15 +243,19 @@ footer { padding-top: 144px; }
 
 <section id="tippen">
   <h2>Ein Wort nach dem anderen.</h2>
-  <p>Getipptes ist weiß, der Rest grau. Links das Wort davor, rechts das nächste. Der Ring zählt mit, die Zahl steht darunter. Lang soll es sein, nicht schwer: kurze, vertraute Wörter, alles klein.</p>
-  <div class="stage bare wide"><img src="{{IMG typing}}" width="1920" height="1080" alt="Beim Tippen: ein großes Wort in der Mitte, die ersten Buchstaben weiß, darüber der kleine Ring, darunter der Zähler"></div>
+  <p>Getipptes ist weiß, der Rest grau. Links das Wort davor, rechts das nächste. Mit dem letzten Buchstaben ist ein Wort fertig und das nächste da, ohne Taste dazwischen. Lang soll es sein, nicht schwer: kurze, vertraute Wörter, alles klein.</p>
+  <div class="stage bare wide"><img src="{{IMG typing}}" width="1920" height="1080" alt="Beim Tippen: ein großes Wort in der Mitte, die ersten Buchstaben weiß, darunter der Zähler. Darüber hält eine Person eine Tür von der anderen Seite zu."></div>
+  <h3>Die Tür</h3>
+  <p>Beim ersten Buchstaben wird der Ring zum Kopf einer Person, die von der anderen Seite die Tür zuhält. Der Boden ist die Linie des Rings: Er leuchtet so weit, wie die Wörter reichen. Erst lehnt sie nur da, dann stemmt sie sich dagegen, und beim letzten Wort ist der Boden zu Ende.</p>
+  <div class="stage bare wide"><img src="{{IMG typing-late}}" width="1920" height="1080" alt="Kurz vor Schluss: Die Person liegt fast in der Tür, der Boden ist zu vier Fünfteln hell"></div>
+  <p style="margin-top:12px">Das gibt es nur hier. Die Person hat kein Gesicht und sagt nichts, sie zeigt, wie weit man ist, und bewegt sich nur nach einer Taste.</p>
   <h3>Falsche Taste</h3>
-  <p>Das Wort wird grau und wackelt einmal. Kein Ton, kein Rot, nichts geht verloren.</p>
+  <p>Das Wort wird grau und wackelt einmal, und die Person drückt die Tür ein kleines Stück zurück. Kein Ton, kein Rot, nichts geht verloren.</p>
 </section>
 
 <section id="bewegung">
-  <h2>Dinge blenden. Nur der Ring und ein falsches Wort bewegen sich.</h2>
-  <p>Ist in macOS „Bewegung reduzieren“ an, ändert nichts mehr Ort oder Größe. Nichts läuft in Schleife, federt oder pulsiert.</p>
+  <h2>Dinge blenden. Bewegen darf sich fast nichts.</h2>
+  <p>Nur der Ring, ein falsches Wort und die Person an der Tür. Ist in macOS „Bewegung reduzieren“ an, gleitet auch davon nichts mehr; die Tür steht dann mit jedem Wort an ihrem neuen Platz. Nichts läuft in Schleife, federt oder pulsiert.</p>
   <div class="moves">
     <figure><div class="stage"><div class="pill act arrive">{{RING 22 40 2.5}}<span><span class="body" style="display:block">Nachtruhe in 10 min</span><span class="cap">Zeit, langsam abzuschließen</span></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Pille kommt an: 400 ms, 8 von oben.</span></figcaption></figure>
     <figure><div class="stage"><div class="typing act shake miss" style="font-size:56px"><span>mus<i>chel</i></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Falsche Taste: 300 ms, 8 zu jeder Seite.</span></figcaption></figure>

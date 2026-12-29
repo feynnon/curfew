@@ -47,10 +47,13 @@ STATES = {
     "lock-0300": dict(now="03:00:00", day=NEXT),
     "lock-screen-free": dict(now="22:10:00", cfg={"screenEnd": "23:30"}),
     "type-first": dict(now="22:10:00", keys="{0:2}"),
+    "type-early": dict(now="22:10:00", cfg={"words": 40}, keys="{words:7} {7:2}"),
     "type-middle": dict(now="22:10:00", cfg={"words": 40}, keys="{words:17} {17:3}"),
     "type-wrong": dict(now="22:10:00", cfg={"words": 40}, keys="{words:17} {17:2}", then="#"),
+    "type-late": dict(now="22:10:00", cfg={"words": 40}, keys="{words:32} {32:2}"),
     "type-long": dict(now="22:10:00", cfg={"words": 5000}, keys="{long}"),
     "type-last": dict(now="22:10:00", cfg={"words": 40}, keys="{words:39} {39:2}"),
+    "type-still": dict(now="22:10:00", cfg={"words": 40}, args=["--reduce-motion"], keys="{words:17} {17:2}", then="#"),
 }
 if len(sys.argv) < 2:
     sys.exit(__doc__)
@@ -72,7 +75,7 @@ for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! 
 
 
 def shoot(name, s, out):
-    data = pathlib.Path(tempfile.mkdtemp(prefix="curfew-shot-"))
+    data = pathlib.Path(tempfile.mkdtemp(prefix="curfew-shot-")); pid = None
     try:
         (data / "config.json").write_text(json.dumps(BASE | s.get("cfg", {})))
         (data / "state.json").write_text(json.dumps(s.get("state", {})))
@@ -82,9 +85,9 @@ def shoot(name, s, out):
         subprocess.run(["open", "-n", "-g", *env, "-a", str(APP), "--args", *args, *s.get("args", []), *os.environ.get("CURFEW_ARGS", "").split()], check=True)
         for _ in range(50):
             time.sleep(0.1)
-            pid = subprocess.run(["pgrep", "-f", str(data)], capture_output=True, text=True).stdout.split()
-            if pid: break
-        pid = int(pid[0])
+            found = subprocess.run(["pgrep", "-f", str(data)], capture_output=True, text=True).stdout.split()
+            if found: break
+        pid = int(found[0])
         # A fresh app is in front for up to a second, even with `open -g`: hand the keyboard back at once.
         # No captured output: the guard keeps running and would hold the pipe open.
         subprocess.run([str(BACKSTAGE), "keep", str(pid)], check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -93,11 +96,11 @@ def shoot(name, s, out):
             words = (data / "test-words").read_text().split()
             k = s["keys"]
             if k == "{long}":
-                i = words.index("schmetterling"); k = " ".join(words[:i]) + " schmett"
+                i = words.index("schmetterling"); k = "".join(words[:i]) + "schmett"
             elif k == "{0:2}": k = words[0][:2]
             else:
                 n, c = [p.strip("{}").split(":") for p in k.split()]
-                k = " ".join(words[:int(n[1])]) + " " + words[int(c[0])][:int(c[1])]
+                k = "".join(words[:int(n[1])]) + words[int(c[0])][:int(c[1])]
             (data / "test-keys").write_text(k); time.sleep(1.2)
             if "then" in s:
                 (data / "test-keys").write_text(s["then"])
@@ -109,11 +112,13 @@ def shoot(name, s, out):
         if s.get("full"):
             subprocess.run([str(BACKSTAGE), "shot", str(f)], check=True, stdout=subprocess.DEVNULL)
         else:  # the largest window of the app without the menu-bar item
-            w = max((w for w in windows(pid) if 40 < w[3] < (120 if name.startswith("pill") else 9999)), key=lambda w: w[2] * w[3])
+            mine = [w for w in windows(pid) if 40 < w[3] < (120 if name.startswith("pill") else 9999)]
+            if not mine: sys.exit(f"{name}: no window. Is the hidden display still there? backstage up")
+            w = max(mine, key=lambda w: w[2] * w[3])
             subprocess.run(["screencapture", "-x", "-o", "-l", str(int(w[0])), str(f)], check=True)
-        os.kill(pid, 15)
         print(f)
     finally:
+        if pid: os.kill(pid, 15)
         shutil.rmtree(data, ignore_errors=True)
 
 

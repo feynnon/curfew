@@ -64,7 +64,7 @@ enum Measure {
     static let space8: CGFloat = 32
     /// Between the words; hint to the edge of the screen.
     static let space12: CGFloat = 48
-    /// Ring to the edge of the screen while typing.
+    /// The largest step.
     static let space16: CGFloat = 64
     /// The menu.
     static let radiusWindow: CGFloat = 22
@@ -72,12 +72,18 @@ enum Measure {
     static let strokeTrack: CGFloat = 1.5
     /// The ring's arc; 2.5px in the pill.
     static let strokeArc: CGFloat = 3
+    /// The outline of the person at the door.
+    static let strokeFigure: CGFloat = 2.5
     /// Outlines and borders.
     static let strokeHair: CGFloat = 1
     /// Pill, rows of the Chrome popup.
     static let ringPill: CGFloat = 22
-    /// While typing.
-    static let ringTyping: CGFloat = 96
+    /// While typing: the floor, which the words light up from the left.
+    static let doorFloor: CGFloat = 640
+    /// The door on it.
+    static let doorHeight: CGFloat = 172
+    /// From the floor down to the middle of the screen, where the word is.
+    static let doorToWord: CGFloat = 174
     /// The dial in the menu.
     static let ringMenu: CGFloat = 232
     /// Around “Gute Nacht.” and the notice in Chrome, at most half the screen's height.
@@ -97,10 +103,14 @@ enum Measure {
 }
 
 enum Motion {
-    /// Pill leaves, button answers, the arc grows by a word.
+    /// Pill leaves, button answers, words come and go.
     static let quick: Double = 0.2
-    /// Pill arrives from 8px above; ring moves to its place for typing.
+    /// Pill arrives from 8px above; the lock's ring becomes the head of the person at the door.
     static let arrive: Double = 0.4
+    /// A key: the door gives way or comes back. At rest again after about twice that.
+    static let push: Double = 0.36
+    /// The last word: the person runs out of floor.
+    static let fall: Double = 0.9
     /// A wrong key: the word goes ink-muted and shakes by 8px, once.
     static let shake: Double = 0.3
     /// The lock closes: from the dimmed screen to black, then the words.

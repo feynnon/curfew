@@ -7,7 +7,7 @@ The rules with their reasons are in `docs/design.md` of the repository, with pic
 ## Principles
 
 - **Black is the material.** One background, `ground`, everywhere, also inside a white web page. No cards, glass, gradients, no hue. Hierarchy comes from size and two greys: `ink` for what matters now, `ink-muted` for everything else there is to read. `ink-dim` is not for reading.
-- **One motif: the ring.** It says how much of something is over: the countdown, the night, the words, the day's budget. In the menu it is a 24-hour dial with a dot for now. Nothing else is decorative.
+- **One motif: the ring.** It says how much of something is over: the countdown, the night, the words, the day's budget. In the menu it is a 24-hour dial with a dot for now. Nothing else is decorative. While someone types to unlock early, its line becomes a person who holds a door shut.
 - **One typeface.** Host Grotesk, light from 36 up. No italics, no bold. JetBrains Mono only in the CLI.
 - **A colon is a time of day.** Durations have units: "7 h 42 min", "3 min 17 s".
 - **Keyboard first.** The lock screen has no buttons; unlocking early means typing.

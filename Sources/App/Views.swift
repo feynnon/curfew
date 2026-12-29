@@ -11,7 +11,8 @@ func hostGrotesk(_ s: TextStyle) -> Font {
     if NSFont(name: "Host Grotesk", size: s.size) != nil { return .custom("Host Grotesk", size: s.size).weight(s.weight) } // not a token
     return .system(size: s.size, weight: s.weight)
 }
-var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+var stillForTest = false // stage only: --reduce-motion
+var reduceMotion: Bool { stillForTest || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
 /// For VoiceOver, about things that appear without being asked for.
 func announce(_ text: String) {
@@ -150,23 +151,26 @@ struct LockView: View {
 
     var body: some View {
         GeometryReader { g in
-            let ring = typing ? Measure.ringTyping : min(Measure.ringLock, g.size.height * 0.5)
-            let y = typing ? Measure.space16 + ring / 2 : g.size.height * 0.48
+            let ring = min(Measure.ringLock, g.size.height * 0.5), y = g.size.height * 0.48
             ZStack {
                 Ink.ground
                 Group {
-                    Ring(progress: typing ? Double(m.index) / Double(max(1, m.words.count)) : m.nightProgress, size: ring)
-                        .position(x: g.size.width / 2, y: y)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: Motion.arrive), value: typing)
-                        .animation(reduceMotion ? nil : .easeOut(duration: Motion.quick), value: m.index)
-                    if typing { word.transition(.opacity) } else { rest.frame(width: ring - 2 * Measure.space8).position(x: g.size.width / 2, y: y).transition(.opacity) }
-                    if main {
+                    if typing {
+                        // The ring itself becomes the head, so nothing fades over it unless it may not move.
+                        DoorScene(door: m.door, ring: CGRect(x: (g.size.width - ring) / 2, y: y - ring / 2, width: ring, height: ring), night: m.nightProgress)
+                            .transition(reduceMotion ? .opacity : .identity)
+                        if !m.typedAll { word.transition(.opacity) }
+                    } else {
+                        Ring(progress: m.nightProgress, size: ring).position(x: g.size.width / 2, y: y).transition(reduceMotion ? .opacity : .identity)
+                        rest.frame(width: ring - 2 * Measure.space8).position(x: g.size.width / 2, y: y).transition(.opacity)
+                    }
+                    if main && !m.typedAll {
                         Text(typing ? "Danach \(m.cfg.freeMinutes) Minuten frei · Esc löscht das Wort" : "Zum vorzeitigen Entsperren einfach lostippen")
                             .type(.caption, Ink.inkMuted).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(Measure.space12)
                     }
                 }.opacity(shown ? 1 : 0)
-            }.animation(.easeOut(duration: Motion.quick), value: typing)
+            }.animation(.easeOut(duration: Motion.quick), value: typing).animation(.easeOut(duration: Motion.quick), value: m.typedAll)
         }
         .ignoresSafeArea()
         .onAppear { withAnimation(.easeOut(duration: Motion.night / 2).delay(Motion.night / 2)) { shown = true } }
@@ -210,6 +214,8 @@ extension Model {
         guard let n = runningNight(cfg, state, now: now) else { return 0 }
         return now.timeIntervalSince(n.start) / n.end.timeIntervalSince(n.start)
     }
+    /// Every word is there; until the lock opens, a moment later, only the door is left.
+    var typedAll: Bool { typingStarted && index >= words.count }
     var spokenWord: String { index < words.count ? "\(words[index]). Wort \(index + 1) von \(words.count)" : "" }
 }
 

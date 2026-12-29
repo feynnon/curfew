@@ -12,6 +12,7 @@ struct Options {
         if let i = a.firstIndex(of: "--test-display"), i + 1 < a.count { o.testDisplay = UInt32(a[i + 1]); setenv("CURFEW_TEST", "1", 1) }
         if let i = a.firstIndex(of: "--fake-now"), i + 1 < a.count { o.fakeNow = ISO8601DateFormatter().date(from: a[i + 1]) }
         if o.testDisplay != nil, let i = a.firstIndex(of: "--grace"), i + 1 < a.count { o.grace = TimeInterval(a[i + 1]) }
+        if o.testDisplay != nil, a.contains("--reduce-motion") { stillForTest = true }
         if let i = a.firstIndex(of: "--data-dir"), i + 1 < a.count { setenv("CURFEW_DIR", a[i + 1], 1) }
         return o
     }
@@ -38,6 +39,7 @@ final class Model: ObservableObject {
     @Published var shake = 0
     @Published var wrong = false
     @Published var typingStarted = false
+    let door = DoorMotion()
     /// "Wegklicken": hides the pill until the next milestone (10, 5, 1 minute left) of the same countdown.
     var dismissed: (target: Date, until: TimeInterval)? = nil
 
@@ -69,7 +71,7 @@ final class Model: ObservableObject {
         }
     }
     func resetTyping() {
-        words = challengeWords(cfg.words); index = 0; typed = ""; typingStarted = false
+        words = challengeWords(cfg.words); index = 0; typed = ""; typingStarted = false; door.reset()
         if ProcessInfo.processInfo.environment["CURFEW_TEST"] == "1" { try? words.joined(separator: " ").write(to: store.dir.appendingPathComponent("test-words"), atomically: true, encoding: .utf8) }
     }
 
@@ -79,25 +81,21 @@ final class Model: ObservableObject {
         if isBackspace { if !typed.isEmpty { typed.removeLast() }; return }
         for ch in chars {
             guard index < words.count, case .locked = phase else { return }
-            typingStarted = true
-            let word = words[index]
-            if ch == " " || ch == "\r" {
-                if typed.lowercased() == word.lowercased() { advance() } else if !typed.isEmpty { miss() }
-                continue
+            if !typingStarted { typingStarted = true; door.wakeUp() }
+            switch stroke(ch, typed: typed, word: words[index]) {
+            case .letter(let t): typed = t; door.letter()
+            case .finished: advance()
+            case .wrong: miss()
+            case .nothing: break
             }
-            let next = typed + String(ch)
-            if word.lowercased().hasPrefix(next.lowercased()) {
-                typed = next
-                if typed.count == word.count && index == words.count - 1 { advance() }
-            } else { miss() }
         }
     }
     private func miss() {
-        shake += 1; wrong = true; let n = shake
+        shake += 1; wrong = true; door.pushBack(); let n = shake
         DispatchQueue.main.asyncAfter(deadline: .now() + Motion.shake) { if self.shake == n { self.wrong = false } }
     }
     private func advance() {
-        typed = ""; index += 1
+        typed = ""; index += 1; door.word(index, of: words.count)
         if index < words.count { announce(spokenWord) }
         if index >= words.count {
             store.withLock { var s = store.loadState(); earlyUnlock(cfg, &s, now: clock.now()); try? store.save(s); state = s }

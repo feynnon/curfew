@@ -104,6 +104,28 @@ var sn = State(); sn.manualLockStart = t("2026-12-28 20:00"); sn.extendedNight =
 check(runningNight(cn, sn, now: t("2026-12-28 20:30"), cal: cal)?.start == t("2026-12-28 20:00"), "locked by hand: the night began then")
 check(challengeWords(400).count == 400, "400 words")
 
+// typing: in one go, a word ends with its last letter
+func type(_ keys: String, _ words: [String]) -> (done: Int, typed: String, wrong: Int) {
+    var i = 0, typed = "", wrong = 0
+    for ch in keys where i < words.count {
+        switch stroke(ch, typed: typed, word: words[i]) {
+        case .letter(let t): typed = t
+        case .finished: i += 1; typed = ""
+        case .wrong: wrong += 1
+        case .nothing: break
+        }
+    }
+    return (i, typed, wrong)
+}
+let every = wordList
+check(type(every.joined(), every) == (every.count, "", 0), "every word in one go, no key between them")
+check(type(every.joined(separator: " "), every) == (every.count, "", 0) && type(every.joined(separator: "\r"), every) == (every.count, "", 0), "space or Return between words does nothing")
+check(type("fernferne", ["fern", "ferne"]) == (2, "", 0) && type("ferne", ["fern", "ferne"]) == (1, "", 1), "a word that begins another")
+check(type("SEEFuß", ["see", "fuß"]) == (2, "", 0), "capitals count")
+check(type("se e", ["see"]) == (1, "", 1), "a space inside a word is wrong, nothing is lost")
+check(type("sxe", ["see"]) == (0, "se", 1), "a wrong key is wrong, nothing is lost")
+check(type("  \r", ["see"]) == (0, "", 0), "blanks alone finish nothing")
+
 // screen free from 23:30, browser closed until 06:00
 var cs = Config(); cs.screenEnd = "23:30"
 check(phase(cs, State(), now: t("2026-12-28 22:00"), cal: cal) == .locked(until: t("2026-12-28 23:30")), "screen locked until 23:30")

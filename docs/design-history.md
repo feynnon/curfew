@@ -5,6 +5,14 @@ are in [design.md](design.md).
 
 Canvas: https://claude.ai/artifact/Jo8P3iUDzvQyhkBiL3PLKh
 
+## The door while typing (2026-12-29)
+The owner's idea: whoever types to get out early pushes against a door that someone holds shut from the other side. Four drafts, in `design/door` and on the canvas, page "Tür beim Abtippen":
+1. **From the side** (picked, built): the ring becomes the person's head, the count becomes the floor, and the effort grows until there is no floor left.
+2. **The gap:** light in a door's gap, first a foot, then more. The brightest one, and it makes you want to see the rest.
+3. **Revolving door:** from above, the ring stays. Takes a moment to understand.
+4. **Light under the door:** the screen is the door, two shadows of feet. The quiet one.
+It breaks "one ring, no pictures" on purpose, in this one place; design.md, "Typing", has the rule that replaced it. In the same round the key between words went: a word ends with its last letter.
+
 ## Polish before going public (2026-12-28)
 Every state photographed in the real app and held against the design system. What was off, measured:
 - The approved lock screen had a ring, the built one had none.
