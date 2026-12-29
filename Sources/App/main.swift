@@ -327,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shieldsSince = Date()
             for (i, s) in screens.enumerated() {
                 let w = KeyWindow(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-                w.becomesKeyOnlyIfNeeded = false; w.hidesOnDeactivate = false
+                w.becomesKeyOnlyIfNeeded = false; w.hidesOnDeactivate = false; w.animationBehavior = .none // macOS would shrink it on the way out
                 w.backgroundColor = .black; w.isOpaque = true
                 w.level = kiosk ? NSWindow.Level(rawValue: Int(CGShieldingWindowLevel())) : .statusBar
                 w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
@@ -380,7 +380,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func fadeAway(_ shield: NSWindow, main: Bool) {
         let w = NSWindow(contentRect: shield.frame, styleMask: .borderless, backing: .buffered, defer: false) // borderless: never key
-        w.isReleasedWhenClosed = false; w.backgroundColor = .black; w.ignoresMouseEvents = true
+        w.isReleasedWhenClosed = false; w.backgroundColor = .black; w.ignoresMouseEvents = true; w.animationBehavior = .none
         w.level = shield.level; w.collectionBehavior = shield.collectionBehavior
         w.contentView = NSHostingView(rootView: LockView(m: model, main: main, shown: true))
         w.alphaValue = shield.alphaValue

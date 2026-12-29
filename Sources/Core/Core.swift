@@ -356,6 +356,6 @@ public func spokenDuration(_ s: TimeInterval) -> String {
 /// end when the screen is free early: the ring and "Nachtruhe bis 06:00" show the night, not the lock.
 public func runningNight(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> (start: Date, end: Date)? {
     guard cfg.enabled, let n = currentOrNextNight(cfg, now: now, cal: cal) else { return nil }
-    let start = min(lockStart(cfg, state, n), manualStart(state, n) ?? .distantFuture)
+    let start = min(lockStart(cfg, state, n), manualStart(state, n, cal) ?? .distantFuture)
     return now >= start ? (start, n.end) : nil
 }
