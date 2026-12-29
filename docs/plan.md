@@ -4,9 +4,13 @@ Goal: a public Mac app anyone installs with one Homebrew command, for people who
 let agents work at night and want to be sent to bed themselves.
 
 ## 1. Identity (now)
-- [ ] Name: checked against apps, packages and domains
+- [x] Name: **Momban**, checked against apps, packages and domains (`docs/research/2026-12-28-name.md`)
+- [ ] Rename app, command, data folder, Chrome host and repository, with a migration
+- [ ] Trademark registers looked up by hand (TMview, USPTO, DPMA)
 - [ ] Logo: app icon, small sizes, menu-bar mark, extension icon
-- [ ] Design polish of pill, menu, lock screen, typing, Chrome notice
+- [x] Design polish of pill, menu, lock screen, Chrome notice
+- [ ] Typing: someone holds the door shut
+- [ ] Design round: a soft, reddish dusk in the evening before the lock; the lock itself stays black
 - [x] Design guide in `docs/design.md`
 
 ## 2. Ready for strangers
