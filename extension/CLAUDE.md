@@ -22,6 +22,11 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
 - Native messaging host `org.momban.host` = the `momban` CLI itself (Chrome starts it with the extension origin as
   first argument; code in `../Sources/Core/Browser.swift`). Manifest written by `../scripts/install.sh` into
   `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`.
+- Until 2026-12-29 the app was called curfew. A commit on `main` reaches Chrome within seconds, the app is installed
+  later, so both sides understand both names: the extension asks `org.momban.host`, then `org.curfew.host`; the old host
+  file stays and its command passes on to `momban`; the stored key `curfew` is taken over once. `test/update.mjs` tries
+  every order with the old extension from git. The prefix `cfw-` stays: it is only seen inside a page, and during an
+  update old and new script must find the same notice.
 - `background.js` `syncMomban()` every 30 s: reports today's usage, gets limits, pending changes and the night.
   Stored as `momban` in `chrome.storage.local`. Momban owns the limits (`youtubeMinutes`, `linkedinMinutes`,
   `linkedinPosts` in its config, same ratchet as the Nachtruhe: lower now, higher after 24 h); on first contact
@@ -33,7 +38,7 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
   new id): usage only grows within a day. A fresh install connected to Momban starts in German.
 - Lesson (28.12.): Chrome resolves symlinks when it loads an unpacked extension, so pointing the old folder at a new
   one gives a *new* id with empty storage. Never move the folder Chrome loads; the id comes from its real path.
-- Tests: `test/momban.mjs` runs the real `../build/momban` as host (run `../scripts/build.sh` first).
+- Tests: `test/momban.mjs` and `test/update.mjs` run the real `../build/momban` as host (run `../scripts/build.sh` first).
 
 ## Map
 

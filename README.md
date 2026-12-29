@@ -49,6 +49,8 @@ Refused changes exit with code 3.
 
 `scripts/build.sh` (plain swiftc, runs the tests) and `scripts/install.sh` (~/Applications/Momban.app, ~/.local/bin/momban, LaunchAgent `org.momban.agent`). Data: `~/Library/Application Support/momban/`.
 
+Until 2026-12-29 the app was called curfew. `scripts/install.sh` moves such an installation along with its settings, waiting changes and usage, by day only; if the new app doesn't start, the old one comes back. `scripts/migrate.sh back` returns to the old app with today's data. `curfew …` still works and passes everything on to `momban`.
+
 Extension: `cd extension && npm install && npm test` (headless; `test/momban.mjs` uses `build/momban` as the native host). Commits on `main` copy `extension/src` to `extension/build`, the folder Chrome loads unpacked; it reloads itself within seconds.
 
 Stage test: `open -n -g -a build/Momban.app --args --test-display <id> --fake-now <ISO> --data-dir <dir>` puts every window on a backstage display, without kiosk options; `<dir>/test-keys` types into the lock screen.
