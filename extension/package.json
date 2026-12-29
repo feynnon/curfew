@@ -1,9 +1,9 @@
 {
-  "name": "curfew-extension",
+  "name": "momban-extension",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/e2e.mjs && node test/store.mjs && node test/curfew.mjs",
+    "test": "node test/e2e.mjs && node test/store.mjs && node test/momban.mjs",
     "package": "sh scripts/package.sh"
   },
   "devDependencies": {

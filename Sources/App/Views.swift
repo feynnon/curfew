@@ -242,7 +242,7 @@ struct MenuView: View {
                 ForEach(m.cfg.pending, id: \.field) { p in row(waiting(p), "ab \(dayTime.string(from: p.effectiveAt))") }
             }
             if m.phase != .off { actions }
-            Text("Einstellen mit curfew set oder per Agent").type(.caption, Ink.inkMuted).multilineTextAlignment(.center)
+            Text("Einstellen mit momban set oder per Agent").type(.caption, Ink.inkMuted).multilineTextAlignment(.center)
         }
         .padding(Measure.space6).frame(width: Measure.menuWidth)
         .background(RoundedRectangle(cornerRadius: Measure.radiusWindow, style: .continuous).fill(Ink.ground))
@@ -297,7 +297,7 @@ struct MenuView: View {
         case .off: return "Es wird nicht gesperrt"
         }
     }
-    var spoken: String { left.map { "Noch \(spokenDuration($0)) \(caption)" } ?? (m.phase == .off ? "curfew ist aus" : "Nachtruhe bis \(m.nightEnds)") }
+    var spoken: String { left.map { "Noch \(spokenDuration($0)) \(caption)" } ?? (m.phase == .off ? "Momban ist aus" : "Nachtruhe bis \(m.nightEnds)") }
 
     func row(_ a: String, _ b: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Measure.space3) {
@@ -313,7 +313,7 @@ struct MenuView: View {
             "extendWindowMinutes": ("Verlängerbar", " min"), "dimSeconds": ("Abdunkeln", " s"), "youtubeMinutes": ("YouTube", " min"),
             "linkedinMinutes": ("LinkedIn", " min"), "linkedinPosts": ("LinkedIn", " Beiträge"),
         ][p.field] ?? (p.field, "")
-        if p.field == "enabled" { return p.value == "true" ? "curfew an" : "curfew aus" }
+        if p.field == "enabled" { return p.value == "true" ? "Momban an" : "Momban aus" }
         return "\(name) \(p.value)\(unit)"
     }
 }

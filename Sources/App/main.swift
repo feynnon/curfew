@@ -9,11 +9,11 @@ struct Options {
     var grace: TimeInterval? = nil             // stage only: seconds after the start in which nothing locks
     static func parse() -> Options {
         var o = Options(); let a = CommandLine.arguments
-        if let i = a.firstIndex(of: "--test-display"), i + 1 < a.count { o.testDisplay = UInt32(a[i + 1]); setenv("CURFEW_TEST", "1", 1) }
+        if let i = a.firstIndex(of: "--test-display"), i + 1 < a.count { o.testDisplay = UInt32(a[i + 1]); setenv("MOMBAN_TEST", "1", 1) }
         if let i = a.firstIndex(of: "--fake-now"), i + 1 < a.count { o.fakeNow = ISO8601DateFormatter().date(from: a[i + 1]) }
         if o.testDisplay != nil, let i = a.firstIndex(of: "--grace"), i + 1 < a.count { o.grace = TimeInterval(a[i + 1]) }
         if o.testDisplay != nil, a.contains("--reduce-motion") { stillForTest = true }
-        if let i = a.firstIndex(of: "--data-dir"), i + 1 < a.count { setenv("CURFEW_DIR", a[i + 1], 1) }
+        if let i = a.firstIndex(of: "--data-dir"), i + 1 < a.count { setenv("MOMBAN_DIR", a[i + 1], 1) }
         return o
     }
 }
@@ -72,7 +72,7 @@ final class Model: ObservableObject {
     }
     func resetTyping() {
         words = challengeWords(cfg.words); index = 0; typed = ""; typingStarted = false; door.reset()
-        if ProcessInfo.processInfo.environment["CURFEW_TEST"] == "1" { try? words.joined(separator: " ").write(to: store.dir.appendingPathComponent("test-words"), atomically: true, encoding: .utf8) }
+        if ProcessInfo.processInfo.environment["MOMBAN_TEST"] == "1" { try? words.joined(separator: " ").write(to: store.dir.appendingPathComponent("test-words"), atomically: true, encoding: .utf8) }
     }
 
     func key(_ chars: String, isBackspace: Bool, isEscape: Bool) {
@@ -156,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         status.button?.image = ringIcon(0.25)
-        status.button?.imagePosition = .imageLeading; status.button?.setAccessibilityLabel("curfew")
+        status.button?.imagePosition = .imageLeading; status.button?.setAccessibilityLabel("Momban")
         status.button?.target = self; status.button?.action = #selector(togglePopover)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         model.store.log("agent_start", opts.testDisplay != nil ? ["test_display": String(opts.testDisplay!)] : [:])

@@ -1,6 +1,6 @@
-# Working on curfew
+# Working on Momban
 
-curfew puts a Mac to bed: a slow shutdown, then a lock screen, while agents keep
+Momban puts a Mac to bed: a slow shutdown, then a lock screen, while agents keep
 running. README.md says what it does, docs/plan.md what comes next,
 docs/design.md how it looks and speaks, extension/CLAUDE.md how the Chrome half works.
 
@@ -20,7 +20,7 @@ docs/design.md how it looks and speaks, extension/CLAUDE.md how the Chrome half 
 | | |
 |---|---|
 | `Sources/Core` | rules, times, storage, the browser's messages; no UI, all tested |
-| `Sources/CLI` | the `curfew` command, also Chrome's native messaging host |
+| `Sources/CLI` | the `momban` command, also Chrome's native messaging host |
 | `Sources/App` | menu bar, pill, dimming, lock screen (AppKit + SwiftUI) |
 | `extension/` | the Chrome extension for LinkedIn and YouTube |
 | `docs/design-system/tokens.json` | every colour, size and time of the look; `scripts/tokens.py` makes `Sources/App/Tokens.swift` from it |

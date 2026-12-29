@@ -1,6 +1,6 @@
-# curfew Eclipse
+# Momban Eclipse
 
-curfew locks a Mac at night so its owner puts it away. Eclipse is its look: black, one ring, few words. The design is minimal because the product's job is to be left alone.
+Momban locks a Mac at night so its owner puts it away. Eclipse is its look: black, one ring, few words. The design is minimal because the product's job is to be left alone.
 
 The rules with their reasons are in `docs/design.md` of the repository, with pictures in `docs/guide/`. This folder holds the values (`tokens.json`) and the parts.
 

@@ -1,12 +1,12 @@
 # Design guide
 
-Read this before you change how curfew looks, moves or speaks. The same guide with
-pictures, in German: [`guide/curfew-design-guide.html`](guide/curfew-design-guide.html).
+Read this before you change how Momban looks, moves or speaks. The same guide with
+pictures, in German: [`guide/momban-design-guide.html`](guide/momban-design-guide.html).
 How it came about: [design-history.md](design-history.md).
 
 ## Character
 
-curfew ends the day. Its look is called Eclipse: black, one thin ring, few words.
+Momban ends the day. Its look is called Eclipse: black, one thin ring, few words.
 
 1. **It gets out of the way.** A good screen at night is one you don't want to look at.
    If something can be left out, leave it out.
@@ -103,7 +103,7 @@ in 1 min 35 s". It never stands at zero.
 
 320 wide: the dial with the time left, up to three rows, waiting changes with their
 date, one filled button. The first button is the one that is likelier now. The menu
-shows and locks; settings are for `curfew set` and agents, and it says so.
+shows and locks; settings are for `momban set` and agents, and it says so.
 Esc closes it.
 
 ✓ "Beginn 22:30 · ab Di. 14:01"
@@ -202,14 +202,14 @@ A button is named for what it does.
 
 ## Chrome
 
-Whatever curfew puts into a web page is a piece of curfew: black, Host Grotesk, the
+Whatever Momban puts into a web page is a piece of Momban: black, Host Grotesk, the
 same words, also on a white page. It never imitates the page and never borrows its
 colours, except for a line that has to disappear in YouTube's own.
 
 - During the night LinkedIn's feed and YouTube show the lock screen's sister: ring,
   "Nachtruhe.", until when.
 - The font comes out of the extension's own script (`src/font.js`), not as a file of the
-  extension: a page could find such a file and tell that curfew is installed.
+  extension: a page could find such a file and tell that Momban is installed.
 
 ✓ a black pill next to the YouTube logo
 ✗ a card with LinkedIn's blue

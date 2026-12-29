@@ -282,8 +282,8 @@ public struct Store {
     public let dir: URL
     public init(dir: URL? = nil) {
         if let d = dir { self.dir = d }
-        else if let env = ProcessInfo.processInfo.environment["CURFEW_DIR"] { self.dir = URL(fileURLWithPath: env) }
-        else { self.dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/curfew") }
+        else if let env = ProcessInfo.processInfo.environment["MOMBAN_DIR"] { self.dir = URL(fileURLWithPath: env) }
+        else { self.dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/momban") }
     }
     var configURL: URL { dir.appendingPathComponent("config.json") }
     var stateURL: URL { dir.appendingPathComponent("state.json") }

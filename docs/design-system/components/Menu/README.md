@@ -6,7 +6,7 @@ Opens from the menu bar: the whole visible app by day. `menu-width`, `radius-win
 - up to three rows in `body`: name in `ink`, value in `ink-muted`
 - changes that wait 24 hours, below a hairline, with the time they apply
 - one primary button, „Jetzt sperren“; in the last five minutes „+5 Minuten“ becomes the primary one
-- „Einstellen mit curfew set oder per Agent“ in `caption`
+- „Einstellen mit momban set oder per Agent“ in `caption`
 
 No toggles, no settings: a toggle promises to work at once, and loosening doesn't. The menu-bar icon is a small ring, with the time left beside it during the last half hour.
 

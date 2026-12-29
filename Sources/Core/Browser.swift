@@ -1,13 +1,13 @@
 import Foundation
 
-// The Chrome extension (extension/) talks to curfew through Chrome's native messaging: Chrome starts
-// the `curfew` binary with the extension's origin as first argument and exchanges length-prefixed JSON
-// on stdin/stdout. curfew owns the limits (one ratchet for everything); the extension counts usage,
+// The Chrome extension (extension/) talks to Momban through Chrome's native messaging: Chrome starts
+// the `momban` binary with the extension's origin as first argument and exchanges length-prefixed JSON
+// on stdin/stdout. Momban owns the limits (one ratchet for everything); the extension counts usage,
 // enforces the limits in the page and blocks YouTube and LinkedIn during the Nachtruhe.
 
-public let hostName = "org.curfew.host"
+public let hostName = "org.momban.host"
 
-/// What the extension last reported. Written by the host, read by `curfew status` and the app.
+/// What the extension last reported. Written by the host, read by `momban status` and the app.
 public struct BrowserState: Codable, Equatable {
     public var lastSync: Date? = nil
     public var version: String? = nil
@@ -20,7 +20,7 @@ public struct BrowserState: Codable, Equatable {
     public init() {}
 }
 
-/// Field names on the extension's side (its `settings`) and in curfew's config.
+/// Field names on the extension's side (its `settings`) and in Momban's config.
 public let browserFields: [(ext: String, cfg: String)] = [
     ("ytMaxMinutes", "youtubeMinutes"),
     ("maxMinutes", "linkedinMinutes"),
@@ -84,7 +84,7 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
             let li = req["linkedin"] as? [String: Any] ?? [:]
             let (ytMs, liMs, liPosts) = (int(yt["usedMs"]) ?? 0, int(li["usedMs"]) ?? 0, int(li["posts"]) ?? 0)
             // Usage only grows during a day: if the extension's storage was reset (reinstalled, new id),
-            // curfew still knows what was used and gives it back below.
+            // Momban still knows what was used and gives it back below.
             if day == nil {
                 // no usage in this message (e.g. a bare status ping): keep what we have
             } else if b.day == day {

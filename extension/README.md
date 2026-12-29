@@ -1,6 +1,6 @@
 # Feed-Limit (LinkedIn + YouTube)
 
-> Teil von [curfew](../README.md). Mit curfew verbunden gelten die Grenzen über curfew (Senken sofort, Erhöhen nach 24 h, auch per `curfew set youtube 45`), und während der Nachtruhe sind LinkedIn und YouTube ganz zu. Ohne curfew läuft die Erweiterung allein wie bisher.
+> Teil von [Momban](../README.md). Mit Momban verbunden gelten die Grenzen über Momban (Senken sofort, Erhöhen nach 24 h, auch per `momban set youtube 45`), und während der Nachtruhe sind LinkedIn und YouTube ganz zu. Ohne Momban läuft die Erweiterung allein wie bisher.
 
 > Agents: start with [CLAUDE.md](CLAUDE.md) and [docs/decisions.md](docs/decisions.md).
 
@@ -52,7 +52,7 @@ Selektoren am 11.12.2026 im echten YouTube geprüft.
 ## Installation (einmalig, in Chrome)
 
 1. `chrome://extensions` öffnen, oben rechts **Entwicklermodus** einschalten.
-2. **Entpackte Erweiterung laden** → Ordner `extension/build` im curfew-Repo wählen (vorher einmal `sh extension/scripts/deploy.sh`)
+2. **Entpackte Erweiterung laden** → Ordner `extension/build` im Momban-Repo wählen (vorher einmal `sh extension/scripts/deploy.sh`)
    (im Dateidialog `Cmd+Shift+G`, Pfad einfügen, Enter, „Auswählen“).
 3. Puzzle-Symbol rechts neben der Adressleiste → bei „LinkedIn Feed-Limit“ auf die **Stecknadel**, damit der Timer immer sichtbar ist.
 

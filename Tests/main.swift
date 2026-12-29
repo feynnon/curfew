@@ -147,7 +147,7 @@ check(requestChange(&cb, field: "youtubeMinutes", value: "90", now: t("2026-12-2
 check(requestChange(&cb, field: "linkedinPosts", value: "-1", now: t("2026-12-28 10:00")) == .invalid("Ungültiger Wert für linkedinPosts: -1"), "negative invalid")
 
 // native messaging host
-let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("curfew-test-\(UUID().uuidString)")
+let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("momban-test-\(UUID().uuidString)")
 let hs = Store(dir: tmp)
 var r = handleHostMessage(["type": "sync", "version": "0.6.0", "day": "2026-12-28", "limits": ["maxMinutes": 20, "maxPosts": 20, "ytMaxMinutes": 60],
                            "youtube": ["usedMs": 600000], "linkedin": ["usedMs": 120000, "posts": 3, "paused": false]], store: hs, now: t("2026-12-28 15:00"), cal: cal)

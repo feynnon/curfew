@@ -32,7 +32,7 @@ html.lfl-feed main aside.lfl-rail {
   pointer-events: none !important;
 }
 
-/* What curfew puts into the page is black like the rest of curfew, in LinkedIn's light and dark look alike.
+/* What Momban puts into the page is black like the rest of Momban, in LinkedIn's light and dark look alike.
    Colours are tokens (docs/design-system/tokens.json). */
 #lfl-lock,
 #lfl-bar {

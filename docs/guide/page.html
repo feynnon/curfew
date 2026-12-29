@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>curfew Design Guide</title>
+<title>Momban Design Guide</title>
 <style>
 @font-face { font-family: "Host Grotesk"; font-weight: 300 500; src: url({{FONT}}) format("woff2"); }
 {{TOKENS}}
@@ -76,7 +76,7 @@ td.n { white-space: nowrap; }
 @media (max-width: 700px) { .hex { display: none; } td, th { padding-right: 12px; } .stage.bare img { aspect-ratio: 1; } }
 .sw { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; margin-right: 12px; }
 
-/* curfew's parts, drawn with the same tokens as in the app */
+/* Momban's parts, drawn with the same tokens as in the app */
 .display { font-weight: 300; font-size: 64px; line-height: 68px; letter-spacing: -.02em; }
 .time { font-weight: 300; font-size: 40px; line-height: 44px; letter-spacing: -.02em; }
 .time small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
@@ -124,7 +124,7 @@ footer { padding-top: 144px; }
     <svg class="ring" viewBox="0 0 460 460" aria-hidden="true"><circle class="t" cx="230" cy="230" r="228.5"/><circle class="a" cx="230" cy="230" r="228.5" pathLength="100" stroke-dasharray="5 200" transform="rotate(-90 230 230)"/></svg>
     <div>
       <h1>Eclipse.</h1>
-      <p>So sieht curfew aus</p>
+      <p>So sieht Momban aus</p>
       <p>Schwarz, ein Ring, wenige Worte.</p>
     </div>
   </div>
@@ -138,7 +138,7 @@ footer { padding-top: 144px; }
 <main>
 
 <section id="charakter">
-  <h2>curfew beendet den Tag und geht aus dem Weg.</h2>
+  <h2>Momban beendet den Tag und geht aus dem Weg.</h2>
   <p>Ein guter Bildschirm in der Nacht ist einer, den man nicht ansehen will.</p>
   <ul class="rules">
     <li><b>Weglassen, was wegkann.</b> Ein Grund, ein Ring, eine Schrift, ein gefüllter Knopf. Wer etwas hinzufügt, erklärt, wozu.</li>
@@ -216,7 +216,7 @@ footer { padding-top: 144px; }
 
 <section id="menue">
   <h2>Das Menü zeigt und sperrt. Mehr nicht.</h2>
-  <p>Oben die Zeit, die bleibt. Darunter bis zu drei Zeilen und Änderungen, die noch warten, mit ihrem Datum. Gefüllt ist der Knopf, den man gerade eher braucht. Eingestellt wird mit <code>curfew set</code> oder über einen Agent.</p>
+  <p>Oben die Zeit, die bleibt. Darunter bis zu drei Zeilen und Änderungen, die noch warten, mit ihrem Datum. Gefüllt ist der Knopf, den man gerade eher braucht. Eingestellt wird mit <code>momban set</code> oder über einen Agent.</p>
   <div class="menus wide">
     <img src="{{IMG menu-free}}" width="320" height="497" alt="Menü am Nachmittag: 7 h 42 min bis zur Nachtruhe, Knopf Jetzt sperren">
     <img src="{{IMG menu-countdown}}" width="320" height="497" alt="Menü in den letzten fünf Minuten: +5 Minuten und Jetzt sperren">
@@ -283,8 +283,8 @@ footer { padding-top: 144px; }
 </section>
 
 <section id="chrome">
-  <h2>In Chrome bleibt curfew curfew.</h2>
-  <p>Was curfew in eine Webseite setzt, ist ein Stück curfew: schwarz, dieselbe Schrift, dieselben Worte, auch auf einer weißen Seite. Es ahmt die Seite nicht nach.</p>
+  <h2>In Chrome bleibt Momban Momban.</h2>
+  <p>Was Momban in eine Webseite setzt, ist ein Stück Momban: schwarz, dieselbe Schrift, dieselben Worte, auch auf einer weißen Seite. Es ahmt die Seite nicht nach.</p>
   <div class="stage bare wide"><img src="{{IMG chrome-night}}" width="1600" height="1000" alt="YouTube in der Nacht: Nachtruhe. YouTube ist bis 06:00 zu. Gute Nacht. Darum der Ring."></div>
   <div class="pair">
     <figure class="yes"><div class="stage light"><img src="{{IMG chrome-linkedin}}" width="1320" height="480" alt="Schwarze Karte auf LinkedIn: Feed für heute erledigt"></div><figcaption>{{YES}}<span>Auf LinkedIn, wenn der Feed für heute aufgebraucht ist.</span></figcaption></figure>

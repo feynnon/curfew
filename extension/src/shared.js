@@ -99,11 +99,11 @@ var LFL = (() => {
     return (msgs[key] ?? key).replace(/\$(\d)/g, (m, i) => String(subs[i - 1] ?? m));
   };
 
-  // curfew (native app) connection, stored by the service worker as `curfew`:
+  // Momban (native app) connection, stored by the service worker as `momban`:
   // { connected, at, night: { active, until, until_hm }, limits, pending: [{ field, value, effective_at }] }.
-  // The night ends at `until` even if curfew can't be asked again (fails open only without curfew).
+  // The night ends at `until` even if Momban can't be asked again (fails open only without Momban).
   const nightActive = (n) => !!(n && n.active && (!n.until || Date.parse(n.until) > Date.now()));
-  const curfewConnected = (c) => !!(c && c.connected && Date.now() - c.at < 5 * 60000);
+  const mombanConnected = (c) => !!(c && c.connected && Date.now() - c.at < 5 * 60000);
 
-  return { DEFAULTS, nightActive, curfewConnected, today, freshState, normState, effectiveLimits, isExhausted, summary, normYt, ytSummary, parts, fmt, reportHealth, t, setLang, getLang };
+  return { DEFAULTS, nightActive, mombanConnected, today, freshState, normState, effectiveLimits, isExhausted, summary, normYt, ytSummary, parts, fmt, reportHealth, t, setLang, getLang };
 })();

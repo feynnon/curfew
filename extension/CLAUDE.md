@@ -1,7 +1,7 @@
-# curfew Chrome extension (Feed-Limit: LinkedIn + YouTube): agent handbook
+# Momban Chrome extension (Feed-Limit: LinkedIn + YouTube): agent handbook
 
-The browser half of curfew (moved here from the private repo feynnon/linkedin-feed-limit on 2026-12-28, as a
-snapshot without its history). Paths below are relative to `extension/`. curfew's own handbook is `../README.md`.
+The browser half of Momban (moved here from the private repo feynnon/linkedin-feed-limit on 2026-12-28, as a
+snapshot without its history). Paths below are relative to `extension/`. Momban's own handbook is `../README.md`.
 the owner's Chrome extension against doomscrolling. Read this first, then `README.md` (features, selectors, tests) and
 `docs/decisions.md` (what the owner asked for and why things are the way they are). You can continue without asking anyone.
 
@@ -17,23 +17,23 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
 - **Toolbar badge:** minutes left / `aus` / `zu`; a trailing `!` = a self-check found a site redesign (details in popup).
 - **Languages:** German + English (`src/i18n.js`), switch in the popup. the owner's install is pinned to German (`settings.lang`).
 
-## curfew connection (0.6.0, 28.12.2026)
+## Momban connection (0.6.0, 28.12.2026)
 
-- Native messaging host `org.curfew.host` = the `curfew` CLI itself (Chrome starts it with the extension origin as
+- Native messaging host `org.momban.host` = the `momban` CLI itself (Chrome starts it with the extension origin as
   first argument; code in `../Sources/Core/Browser.swift`). Manifest written by `../scripts/install.sh` into
   `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`.
-- `background.js` `syncCurfew()` every 30 s: reports today's usage, gets limits, pending changes and the night.
-  Stored as `curfew` in `chrome.storage.local`. curfew owns the limits (`youtubeMinutes`, `linkedinMinutes`,
+- `background.js` `syncMomban()` every 30 s: reports today's usage, gets limits, pending changes and the night.
+  Stored as `momban` in `chrome.storage.local`. Momban owns the limits (`youtubeMinutes`, `linkedinMinutes`,
   `linkedinPosts` in its config, same ratchet as the Nachtruhe: lower now, higher after 24 h); on first contact
-  it adopts the extension's values. The popup changes limits through curfew when connected.
-- `night.js`/`night.css`: during curfew's night (lock until end, also after an early unlock) all of LinkedIn and
-  YouTube shows only a notice; videos paused. Holds until `night.until` even if curfew stops answering.
-- Without curfew (store install) everything works as before, on its own.
-- curfew keeps today's usage (`browser.json`) and gives it back if the extension's storage was reset (reinstall,
-  new id): usage only grows within a day. A fresh install connected to curfew starts in German.
+  it adopts the extension's values. The popup changes limits through Momban when connected.
+- `night.js`/`night.css`: during Momban's night (lock until end, also after an early unlock) all of LinkedIn and
+  YouTube shows only a notice; videos paused. Holds until `night.until` even if Momban stops answering.
+- Without Momban (store install) everything works as before, on its own.
+- Momban keeps today's usage (`browser.json`) and gives it back if the extension's storage was reset (reinstall,
+  new id): usage only grows within a day. A fresh install connected to Momban starts in German.
 - Lesson (28.12.): Chrome resolves symlinks when it loads an unpacked extension, so pointing the old folder at a new
   one gives a *new* id with empty storage. Never move the folder Chrome loads; the id comes from its real path.
-- Tests: `test/curfew.mjs` runs the real `../build/curfew` as host (run `../scripts/build.sh` first).
+- Tests: `test/momban.mjs` runs the real `../build/momban` as host (run `../scripts/build.sh` first).
 
 ## Map
 
@@ -47,7 +47,7 @@ the owner's Chrome extension against doomscrolling. Read this first, then `READM
 | `src/i18n.js`, `src/_locales/` | UI texts (de/en); `_locales` only for manifest name/description |
 | `src/options.html/js` | Popup = options page (timer, lock toggle, budget, language) |
 | `build/` | **Generated, gitignored.** What the dev Chrome loads unpacked (id `fcijpdfopbihfjjebaflnipeeiiphfih`, derived from this path; the old feed-limit install had `ogepebbaakcpehflgmmcbkobehdfkhjp`). Never edit. |
-| `scripts/deploy.sh` | src/ of HEAD → build/ (run by curfew's git hooks `../.githooks` on `main`) |
+| `scripts/deploy.sh` | src/ of HEAD → build/ (run by Momban's git hooks `../.githooks` on `main`) |
 | `scripts/package.sh` | Chrome Web Store zip → `dist/` |
 | `scripts/store-assets.mjs` | Store screenshots → `store/de`, `store/en` |
 | `store/` | Store listing texts (`LISTING.md`), privacy policy, images |
@@ -59,14 +59,14 @@ the owner's Chrome (Profile 2) runs the **unpacked** extension from `build/` (id
 developer mode on). Commit on `main` → `.githooks/post-commit` runs `scripts/deploy.sh` → within ~6 s the service worker
 notices: page-script/CSS changes are re-injected into open tabs; changes to `CORE` files (manifest, background, shared,
 i18n, _locales) trigger `chrome.runtime.reload()`. New host permissions are granted without a click for unpacked installs.
-After cloning curfew: `git config core.hooksPath .githooks`, then in `extension/`: `npm install`, `npx playwright install chromium`, `sh scripts/deploy.sh`.
+After cloning Momban: `git config core.hooksPath .githooks`, then in `extension/`: `npm install`, `npx playwright install chromium`, `sh scripts/deploy.sh`.
 
 ## Workflow
 
 1. Change `src/`. If you add a protection, add a self-check (`LFL.reportHealth`) and a generic fallback, see README
    "Wenn LinkedIn oder YouTube umbauen".
 2. `npm test` (e2e in German + store/English). Add checks for what you built; mocks mirror the real DOM.
-3. Commit on `main` (deploys). Push (`origin` = github.com/feynnon/curfew, **public**: no personal data in code or docs).
+3. Commit on `main` (deploys). Push (`origin` = github.com/feynnon/momban, **public**: no personal data in code or docs).
 4. Verify on the real sites with Claude in Chrome: **new tab only, close it afterwards**, never the owner's tabs.
    Pause/mute videos via JS. LinkedIn feed checks cost the owner a few seconds/posts of budget; say so. Read the extension's
    storage without UI: `strings ".../Chrome/Profile 2/Local Extension Settings/<id>/000003.log" | grep health`.

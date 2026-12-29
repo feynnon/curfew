@@ -4,7 +4,7 @@
 # Runs from the git hooks on main; by hand: sh extension/scripts/deploy.sh
 set -eu
 root=$(git rev-parse --show-toplevel)
-out="${CURFEW_EXT_BUILD:-$root/extension/build}"
+out="${MOMBAN_EXT_BUILD:-$root/extension/build}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$root" archive HEAD extension/src | tar -x -C "$tmp"

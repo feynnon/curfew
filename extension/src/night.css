@@ -1,4 +1,4 @@
-/* curfew's Nachtruhe: everything in <body> but the notice is hidden (see night.js). The same face as the
+/* Momban's Nachtruhe: everything in <body> but the notice is hidden (see night.js). The same face as the
    lock screen: black, the ring, the words in it. Colours are tokens (docs/design-system/tokens.json). */
 html.cfw-nightmode,
 html.cfw-nightmode body {

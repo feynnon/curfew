@@ -12,22 +12,22 @@ let current = { mode: "open" };
 let connected = false;
 
 async function load() {
-  const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "curfew"]);
+  const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "momban"]);
   const lang = LFL.setLang(data.settings?.lang);
   if (document.documentElement.lang !== lang) staticTexts();
-  connected = LFL.curfewConnected(data.curfew);
-  const night = LFL.nightActive(data.curfew?.night);
+  connected = LFL.mombanConnected(data.momban);
+  const night = LFL.nightActive(data.momban?.night);
   $("cfw").hidden = !connected && !night;
   $("cfw").classList.toggle("night", night);
-  $("cfwText").textContent = night ? LFL.t("popCurfewNight", data.curfew.night.until_hm || "").replace("LinkedIn-Feed", "LinkedIn\u2060-\u2060Feed") : LFL.t("popCurfew", (data.curfew?.nachtruhe || "").replace("-", "\u2060–\u2060")).replace(" · ", "\n");
+  $("cfwText").textContent = night ? LFL.t("popMombanNight", data.momban.night.until_hm || "").replace("LinkedIn-Feed", "LinkedIn\u2060-\u2060Feed") : LFL.t("popMomban", (data.momban?.nachtruhe || "").replace("-", "\u2060–\u2060")).replace(" · ", "\n");
   $("cfwPending").replaceChildren(
-    ...(connected ? data.curfew.pending || [] : []).map((p) =>
+    ...(connected ? data.momban.pending || [] : []).map((p) =>
       Object.assign(document.createElement("li"), {
         textContent: LFL.t("popPending", LFL.t("field" + p.field), p.value, new Date(p.effective_at).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit" })),
       })
     )
   );
-  $("note").textContent = connected ? LFL.t("popCurfewNote") : LFL.t("popNote");
+  $("note").textContent = connected ? LFL.t("popMombanNote") : LFL.t("popNote");
   $("lang").value = data.settings?.lang || "auto";
   const problems = Object.values(data.health || {});
   $("health").hidden = !problems.length;
@@ -81,12 +81,12 @@ $("f").addEventListener("submit", async (e) => {
   const maxPosts = Math.max(1, Math.round(Number($("maxPosts").value)));
   const ytMaxMinutes = Math.max(1, Math.round(Number($("ytMaxMinutes").value)));
   if (connected) {
-    // curfew decides: lowering applies now, raising after 24 h.
+    // Momban decides: lowering applies now, raising after 24 h.
     const wanted = { maxMinutes, maxPosts, ytMaxMinutes };
     let msg = LFL.t("popSetApplied");
     for (const [field, value] of Object.entries(wanted)) {
       if (value === settings[field]) continue;
-      const r = await chrome.runtime.sendMessage({ curfewSet: { field, value } }).catch(() => null);
+      const r = await chrome.runtime.sendMessage({ mombanSet: { field, value } }).catch(() => null);
       if (!r || r.result === "error" || r.result === "invalid") {
         msg = LFL.t("popSetFailed");
         break;

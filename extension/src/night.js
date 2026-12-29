@@ -1,8 +1,8 @@
 /* global LFL */
-// curfew's Nachtruhe in the browser: while curfew's night runs (from the lock until the Nachtruhe's end,
+// Momban's Nachtruhe in the browser: while Momban's night runs (from the lock until the Nachtruhe's end,
 // also after an early unlock and after the screen is freed for agents), all of YouTube and the LinkedIn
-// feed show only a calm notice and every video is paused. The service worker learns the night from curfew (native messaging) and
-// stores it as `curfew.night`; without curfew (store install) this script does nothing.
+// feed show only a calm notice and every video is paused. The service worker learns the night from Momban (native messaging) and
+// stores it as `momban.night`; without Momban (store install) this script does nothing.
 // Injected first on both sites; the newest copy owns the page.
 (() => {
   const ME = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -92,9 +92,9 @@
   );
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !alive()) return;
-    if (changes.curfew) {
-      night = changes.curfew.newValue?.night || null;
-      nachtruhe = changes.curfew.newValue?.nachtruhe;
+    if (changes.momban) {
+      night = changes.momban.newValue?.night || null;
+      nachtruhe = changes.momban.newValue?.nachtruhe;
       document.getElementById("cfw-night")?.remove(); // "until" may have changed
     }
     // Language: the page script (content.js / youtube.js) switches LFL's language in its own listener
@@ -105,11 +105,11 @@
   });
   let timer = null;
   chrome.storage.local
-    .get(["curfew", "settings"])
+    .get(["momban", "settings"])
     .catch(() => ({}))
-    .then(({ curfew, settings } = {}) => {
-      night = curfew?.night || null;
-      nachtruhe = curfew?.nachtruhe;
+    .then(({ momban, settings } = {}) => {
+      night = momban?.night || null;
+      nachtruhe = momban?.nachtruhe;
       LFL.setLang(settings?.lang);
       timer = setInterval(render, 1000); // also ends the night on time without a message
       render();

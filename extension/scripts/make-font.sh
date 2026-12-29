@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes extension/src/font.js: Host Grotesk (300 to 500, Latin letters only) for the popup and curfew's
+# Writes extension/src/font.js: Host Grotesk (300 to 500, Latin letters only) for the popup and Momban's
 # notices inside LinkedIn and YouTube. As a script and not as a web-accessible file, because a site could
 # ask for such a file and so find out that the extension is installed. Needs fonttools and brotli.
 set -eu

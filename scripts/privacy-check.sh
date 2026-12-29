@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails if tracked files hold anything personal or secret. Private words (names,
-# numbers), one per line, live in ~/.config/curfew/private-words, never in the repo.
+# numbers), one per line, live in ~/.config/momban/private-words, never in the repo.
 # With a BASE (origin/main) it also reads what each commit since then added, and its
 # message: something taken out again later would still be public.
 #
@@ -20,11 +20,11 @@ check() {  # PATTERN WHY
 }
 check '(gho_|ghp_|xox[bp]-|sk-[a-zA-Z0-9]{20})' 'token-like strings'
 check '/Users/[a-z]+/' 'home directory paths'
-if [[ -f "$HOME/.config/curfew/private-words" ]]; then
+if [[ -f "$HOME/.config/momban/private-words" ]]; then
   while IFS= read -r w; do
     [[ -z "$w" || "$w" == \#* ]] && continue
     check "$(printf '%s' "$w" | sed 's/[][\.*^$/]/\\&/g')" "private word"
-  done < "$HOME/.config/curfew/private-words"
+  done < "$HOME/.config/momban/private-words"
 fi
 [[ $bad -eq 0 ]] && echo "privacy check: clean"
 exit $bad

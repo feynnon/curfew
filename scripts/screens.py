@@ -6,12 +6,12 @@
     scripts/screens.py OUT [STATE ...]   # all states, or only the named ones
 
 Runs its own copy of the app with its own data folder and a made-up clock; the installed
-curfew is never touched. Each app is stopped by its own process id.
+Momban is never touched. Each app is stopped by its own process id.
 """
 import json, os, pathlib, shutil, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-APP = pathlib.Path(os.environ.get("CURFEW_APP", ROOT / "build/Curfew.app"))
+APP = pathlib.Path(os.environ.get("MOMBAN_APP", ROOT / "build/Momban.app"))
 RUN = pathlib.Path.home() / ".backstage/run"
 BACKSTAGE = pathlib.Path(os.environ.get("BACKSTAGE", pathlib.Path.home() / "PycharmProjects/backstage")) / "backstage"
 DAY = "2026-12-28"
@@ -66,7 +66,7 @@ for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! 
   let b = w["kCGWindowBounds"] as! [String: Any]
   print(w["kCGWindowNumber"]!, w["kCGWindowLayer"]!, b["Width"]!, b["Height"]!)
 }"""
-    exe = pathlib.Path(tempfile.gettempdir()) / "curfew-windows"
+    exe = pathlib.Path(tempfile.gettempdir()) / "momban-windows"
     if not exe.exists():
         f = exe.with_suffix(".swift"); f.write_text(src)
         subprocess.run(["swiftc", "-O", str(f), "-o", str(exe)], check=True)
@@ -75,14 +75,14 @@ for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! 
 
 
 def shoot(name, s, out):
-    data = pathlib.Path(tempfile.mkdtemp(prefix="curfew-shot-")); pid = None
+    data = pathlib.Path(tempfile.mkdtemp(prefix="momban-shot-")); pid = None
     try:
         (data / "config.json").write_text(json.dumps(BASE | s.get("cfg", {})))
         (data / "state.json").write_text(json.dumps(s.get("state", {})))
         display = (RUN / "vdisplay.out").read_text().split("\n")[-2].split()[0]
         args = ["--test-display", display, "--fake-now", iso(s["now"], s.get("day", DAY)), "--data-dir", str(data)]
-        env = [x for k, v in os.environ.items() if k.startswith("CURFEW_TRY") for x in ("--env", f"{k}={v}")]
-        subprocess.run(["open", "-n", "-g", *env, "-a", str(APP), "--args", *args, *s.get("args", []), *os.environ.get("CURFEW_ARGS", "").split()], check=True)
+        env = [x for k, v in os.environ.items() if k.startswith("MOMBAN_TRY") for x in ("--env", f"{k}={v}")]
+        subprocess.run(["open", "-n", "-g", *env, "-a", str(APP), "--args", *args, *s.get("args", []), *os.environ.get("MOMBAN_ARGS", "").split()], check=True)
         for _ in range(50):
             time.sleep(0.1)
             found = subprocess.run(["pgrep", "-f", str(data)], capture_output=True, text=True).stdout.split()

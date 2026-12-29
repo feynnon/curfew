@@ -1,6 +1,6 @@
-// The extension together with curfew: the real `curfew` binary (../../build/curfew, built by
+// The extension together with Momban: the real `momban` binary (../../build/momban, built by
 // scripts/build.sh) as native messaging host, with its own data folder. Checks the first sync
-// (limits adopted, usage reported), changing a limit from the popup through curfew's ratchet, and
+// (limits adopted, usage reported), changing a limit from the popup through Momban's ratchet, and
 // the Nachtruhe block on LinkedIn and YouTube. Chromium finds the host manifest in
 // <profile>/NativeMessagingHosts.
 import { chromium } from "playwright";
@@ -11,9 +11,9 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const bin = path.resolve(here, "../../build/curfew");
+const bin = path.resolve(here, "../../build/momban");
 if (!existsSync(bin)) {
-  console.log("FAIL  build/curfew missing: run scripts/build.sh first");
+  console.log("FAIL  build/momban missing: run scripts/build.sh first");
   process.exit(1);
 }
 const stamp = Date.now();
@@ -26,11 +26,11 @@ mkdirSync(dataDir, { recursive: true });
 const profile = path.join(os.tmpdir(), `cfw-profile-${stamp}`);
 mkdirSync(path.join(profile, "NativeMessagingHosts"), { recursive: true });
 const wrapper = path.join(os.tmpdir(), `cfw-host-${stamp}.sh`);
-writeFileSync(wrapper, `#!/bin/sh\nCURFEW_DIR="${dataDir}" exec "${bin}" "$@"\n`);
+writeFileSync(wrapper, `#!/bin/sh\nMOMBAN_DIR="${dataDir}" exec "${bin}" "$@"\n`);
 chmodSync(wrapper, 0o755);
 writeFileSync(
-  path.join(profile, "NativeMessagingHosts", "org.curfew.host.json"),
-  JSON.stringify({ name: "org.curfew.host", description: "curfew", path: wrapper, type: "stdio", allowed_origins: [`chrome-extension://${extId}/`] })
+  path.join(profile, "NativeMessagingHosts", "org.momban.host.json"),
+  JSON.stringify({ name: "org.momban.host", description: "momban", path: wrapper, type: "stdio", allowed_origins: [`chrome-extension://${extId}/`] })
 );
 const pad = (n) => String(n).padStart(2, "0");
 const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -64,50 +64,50 @@ for (let i = 0; i < 40; i++) {
 }
 await wait(500);
 await sw.evaluate(() => chrome.storage.local.set({ settings: { maxMinutes: 20, maxPosts: 20, ytMaxMinutes: 60, lang: "de" }, ytState: { day: "x", usedMs: 0 } }));
-const sync = () => sw.evaluate(async () => { lastSync = 0; await syncCurfew(true); return (await chrome.storage.local.get("curfew")).curfew; });
+const sync = () => sw.evaluate(async () => { lastSync = 0; await syncMomban(true); return (await chrome.storage.local.get("momban")).momban; });
 
 let cf = await sync();
-check("first sync: connected to curfew", cf?.connected === true, JSON.stringify(cf));
-check("first sync: curfew adopted the extension's limits", (() => { const c = readConfig(); return c.youtubeMinutes === 60 && c.linkedinMinutes === 20 && c.linkedinPosts === 20; })(), JSON.stringify(readConfig()));
+check("first sync: connected to Momban", cf?.connected === true, JSON.stringify(cf));
+check("first sync: Momban adopted the extension's limits", (() => { const c = readConfig(); return c.youtubeMinutes === 60 && c.linkedinMinutes === 20 && c.linkedinPosts === 20; })(), JSON.stringify(readConfig()));
 check("daytime: no night", cf?.night?.active === false);
-check("usage reported to curfew", existsSync(path.join(dataDir, "browser.json")) && JSON.parse(readFileSync(path.join(dataDir, "browser.json"), "utf8")).version === "0.6.0");
+check("usage reported to Momban", existsSync(path.join(dataDir, "browser.json")) && JSON.parse(readFileSync(path.join(dataDir, "browser.json"), "utf8")).version === "0.6.0");
 
 // popup: lower YouTube (applies now), raise posts (waits 24 h)
 const pop = await ctx.newPage();
 await pop.goto(`chrome-extension://${extId}/options.html`);
 await wait(600);
-check("popup shows the curfew connection", !(await pop.isHidden("#cfw")) && /Verbunden mit curfew/.test(await pop.textContent("#cfw")), await pop.textContent("#cfw"));
+check("popup shows the Momban connection", !(await pop.isHidden("#cfw")) && /Verbunden mit Momban/.test(await pop.textContent("#cfw")), await pop.textContent("#cfw"));
 await pop.click("summary");
 await pop.fill("#ytMaxMinutes", "45");
 await pop.fill("#maxPosts", "30");
 await pop.click("button[type=submit]");
 await wait(1500);
 const c2 = readConfig();
-check("popup: lowering YouTube applies at once in curfew", c2.youtubeMinutes === 45, JSON.stringify(c2));
-check("popup: raising posts waits 24 h in curfew", c2.linkedinPosts === 20 && c2.pending?.some((p) => p.field === "linkedinPosts" && p.value === "30"), JSON.stringify(c2.pending));
+check("popup: lowering YouTube applies at once in Momban", c2.youtubeMinutes === 45, JSON.stringify(c2));
+check("popup: raising posts waits 24 h in Momban", c2.linkedinPosts === 20 && c2.pending?.some((p) => p.field === "linkedinPosts" && p.value === "30"), JSON.stringify(c2.pending));
 check("popup: says raising waits", /24 Stunden/.test(await pop.textContent("#msg")), await pop.textContent("#msg"));
 const st = (await sw.evaluate(() => chrome.storage.local.get("settings"))).settings;
-check("extension now uses curfew's limits", st.ytMaxMinutes === 45 && st.maxPosts === 20 && !("changedDay" in st), JSON.stringify(st));
+check("extension now uses Momban's limits", st.ytMaxMinutes === 45 && st.maxPosts === 20 && !("changedDay" in st), JSON.stringify(st));
 check("popup lists the waiting change", /Feed-Beiträge → 30/.test(await pop.textContent("#cfwPending")), await pop.textContent("#cfwPending"));
-// a raise straight in the extension's storage gets pulled back to curfew's value
+// a raise straight in the extension's storage gets pulled back to Momban's value
 await sw.evaluate(() => chrome.storage.local.set({ settings: { maxMinutes: 20, maxPosts: 20, ytMaxMinutes: 600, lang: "de" } }));
 await sync();
-check("raising in Chrome's storage is undone by curfew", (await sw.evaluate(() => chrome.storage.local.get("settings"))).settings.ytMaxMinutes === 45);
+check("raising in Chrome's storage is undone by Momban", (await sw.evaluate(() => chrome.storage.local.get("settings"))).settings.ytMaxMinutes === 45);
 
-// storage reset (reinstall): today's usage comes back from curfew
+// storage reset (reinstall): today's usage comes back from Momban
 await sw.evaluate(() => chrome.storage.local.set({ ytState: { day: LFL.today(), usedMs: 1800000 }, state: { day: LFL.today(), usedMs: 60000, posts: 7, seen: [] } }));
 await sync();
 await sw.evaluate(() => chrome.storage.local.remove(["ytState", "state"]));
 await sync();
 const back = await sw.evaluate(() => chrome.storage.local.get(["ytState", "state"]));
-check("storage reset: curfew gives today's usage back", back.ytState?.usedMs === 1800000 && back.state?.posts === 7, JSON.stringify(back));
+check("storage reset: Momban gives today's usage back", back.ytState?.usedMs === 1800000 && back.state?.posts === 7, JSON.stringify(back));
 
 // Nachtruhe: started an hour ago
 const c3 = readConfig();
 c3.start = hm(new Date(Date.now() - 3600e3));
 writeConfig(c3);
 cf = await sync();
-check("night: curfew reports the Nachtruhe", cf?.night?.active === true && cf.night.until_hm === hm(end), JSON.stringify(cf?.night));
+check("night: Momban reports the Nachtruhe", cf?.night?.active === true && cf.night.until_hm === hm(end), JSON.stringify(cf?.night));
 const yt = await ctx.newPage();
 await yt.goto("https://www.youtube.com/watch?v=abc");
 await wait(1500);
@@ -126,15 +126,15 @@ await wait(600);
 check("night: popup says so", /Nachtruhe bis/.test(await pop.textContent("#cfw")));
 const badge = await sw.evaluate(() => chrome.action.getBadgeText({}));
 check("night: toolbar badge", badge === "☾", badge);
-// curfew gone mid-night: the block holds until its end
+// Momban gone mid-night: the block holds until its end
 writeFileSync(wrapper, "#!/bin/sh\nexit 1\n");
 cf = await sync();
-check("curfew unreachable during the night: still blocked", cf?.connected === false && cf.night?.active === true);
+check("Momban unreachable during the night: still blocked", cf?.connected === false && cf.night?.active === true);
 await yt.reload();
 await wait(1500);
-check("curfew unreachable during the night: YouTube still closed", await yt.evaluate(() => document.documentElement.classList.contains("cfw-nightmode")));
-// night over (end moved into the past by curfew)
-writeFileSync(wrapper, `#!/bin/sh\nCURFEW_DIR="${dataDir}" exec "${bin}" "$@"\n`);
+check("Momban unreachable during the night: YouTube still closed", await yt.evaluate(() => document.documentElement.classList.contains("cfw-nightmode")));
+// night over (end moved into the past by Momban)
+writeFileSync(wrapper, `#!/bin/sh\nMOMBAN_DIR="${dataDir}" exec "${bin}" "$@"\n`);
 const c4 = readConfig();
 c4.start = hm(later);
 writeConfig(c4);
@@ -143,5 +143,5 @@ await wait(1500);
 check("night over: YouTube open again without reload", await yt.evaluate(() => !document.documentElement.classList.contains("cfw-nightmode") && !document.getElementById("cfw-night")));
 
 await ctx.close();
-console.log(failures ? `\n${failures} FAILED` : "\nall curfew checks passed");
+console.log(failures ? `\n${failures} FAILED` : "\nall Momban checks passed");
 process.exit(failures ? 1 : 0);

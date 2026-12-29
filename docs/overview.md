@@ -1,31 +1,31 @@
-# curfew: overview (draft, 2026-12-25)
+# Momban: overview (draft, 2026-12-25)
 
 > 2026-12-28: v0.1 is built as a native Swift app with a user-level LaunchAgent: slow shutdown from 21:15, lock at 21:45, +5 minutes once, ratchet with a 24 h delay. See README.md. The root daemon below is the next step.
 
-curfew is a lightweight replacement for Cold Turkey Blocker. It has a CLI, it is built for agents, and the first case is the author's bedtime: the screen locks at 22:00, getting out means typing a long text, and later there may be a hard lock from 22:15.
+Momban is a lightweight replacement for Cold Turkey Blocker. It has a CLI, it is built for agents, and the first case is the author's bedtime: the screen locks at 22:00, getting out means typing a long text, and later there may be a hard lock from 22:15.
 
 ## Architecture
 
 ```
-curfew (CLI, also `curfew mcp`)
-        │ JSON over a Unix socket /var/run/curfew.sock (peer uid via getpeereid)
+Momban (CLI, also `momban mcp`)
+        │ JSON over a Unix socket /var/run/momban.sock (peer uid via getpeereid)
         ▼
-curfewd: root LaunchDaemon /Library/LaunchDaemons/org.curfew.daemon.plist
+momband: root LaunchDaemon /Library/LaunchDaemons/org.momban.daemon.plist
         • policy: blocks, schedules, the ratchet ("stricter now, looser after the block ends")
         • trusted time: monotonic clock + last seen time + NTP/HTTPS Date check
-        • state: /Library/Application Support/curfew/ (root:wheel, 0600), append-only event log
+        • state: /Library/Application Support/momban/ (root:wheel, 0600), append-only event log
         • watches its own plist and binary, puts them back if they are deleted
         │ XPC/socket heartbeat every 1 s
         ▼
-curfew-lock: per-session LaunchAgent (every GUI user, KeepAlive)
+momban-lock: per-session LaunchAgent (every GUI user, KeepAlive)
         • fullscreen window over every display (shielding window level)
         • presentation options: no app switching, no Force Quit, no Dock or menu bar
         • typing challenge: the daemon makes the text and checks every word. The lock UI only displays.
         • no heartbeat for 3 s: the daemon falls back to the macOS lock screen or a logout
-curfew-menu: status item in the menu bar (status, blocks, "lock now")
+momban-menu: status item in the menu bar (status, blocks, "lock now")
 ```
 
-- **Agents:** `curfew … --json` gives stable JSON and exit codes (0 ok, 2 usage, 3 `locked_by_design`), and `curfew events --follow` streams NDJSON. `curfew mcp` is the same API as an MCP server over stdio. Agents may read, add blocks and tighten them. They may not unlock or loosen anything: no such command exists over the socket. Unlocking happens only by hand, on the lock screen.
+- **Agents:** `momban … --json` gives stable JSON and exit codes (0 ok, 2 usage, 3 `locked_by_design`), and `momban events --follow` streams NDJSON. `momban mcp` is the same API as an MCP server over stdio. Agents may read, add blocks and tighten them. They may not unlock or loosen anything: no such command exists over the socket. Unlocking happens only by hand, on the lock screen.
 - **Lightweight:** one Rust binary for daemon and CLI, a few MB, idle at ~0 % CPU (it sleeps until the next schedule edge), no web view in the lock screen.
 
 ## Language: Rust (recommendation)
@@ -35,12 +35,12 @@ curfew-menu: status item in the menu bar (status, blocks, "lock now")
 - Mature libraries: `objc2-app-kit` for the native macOS window and menu bar, `tokio`, `serde`, `clap`, and an MCP SDK. Zig has no 1.0 yet and fewer system bindings, and it would be a new toolchain on this Mac. Rust is already set up for Sokki (sccache, build-slot).
 
 ## UI: as little as possible (2026-12-25)
-curfew is driven through the CLI and agents (and MCP). The only UI left:
+Momban is driven through the CLI and agents (and MCP). The only UI left:
 - **Lock screen:** it has to exist, because that is the product.
 - **Menu-bar popover (dial):** status, today's blocks, „Jetzt sperren“. It is read-only, apart from that one button.
 - **Notifications:** 10 minutes before a block, at its start, at the end of an early unlock.
 
-There is no settings window. Blocks, rules, strict mode and history go through `curfew …` or an agent. The look is in `docs/design-system/` (Eclipse).
+There is no settings window. Blocks, rules, strict mode and history go through `momban …` or an agent. The look is in `docs/design-system/` (Eclipse).
 
 ## Version 1 (the first case)
 
@@ -49,7 +49,7 @@ There is no settings window. Blocks, rules, strict mode and history go through `
 - Optional hard mode from 22:15: no way out until 06:00.
 - Holds up against: killing the lock, a restart, sleep, a second user, changing the clock, deleting the plist or binary, and agents.
 - CLI: `status`, `ls`, `block add/tighten`, `log`, `events`, `doctor`, `mcp`. Menu bar with status and the timeline.
-- `curfew doctor` also checks Cold Turkey for an overlapping block.
+- `momban doctor` also checks Cold Turkey for an overlapping block.
 
 ## Later
 

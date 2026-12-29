@@ -70,7 +70,7 @@ func chromeRunning() -> Bool {
 }
 
 func agentRunning() -> Bool {
-    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-f", "Curfew.app/Contents/MacOS/Curfew"]
+    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-f", "Momban.app/Contents/MacOS/Momban"]
     p.standardOutput = FileHandle.nullDevice; try? p.run(); p.waitUntilExit(); return p.terminationStatus == 0
 }
 
@@ -97,7 +97,7 @@ case "status":
                     "problems": b.problems]
     let names = Dictionary(aliases.map { ($0.value, $0.key) }, uniquingKeysWith: { a, b in min(a, b) })
     for p in c.pending { text += "\nwartet      \(names[p.field] ?? p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
-    if !agentRunning() { text += "\nhinweis     Die curfew-App läuft nicht. `curfew doctor` hilft." }
+    if !agentRunning() { text += "\nhinweis     Die Momban-App läuft nicht. `momban doctor` hilft." }
     out(text, o)
 
 case "config":
@@ -106,7 +106,7 @@ case "config":
     print(String(decoding: d, as: UTF8.self))
 
 case "set":
-    guard rest.count == 2 else { fail("Aufruf: curfew set nachtruhe 21:45-06:00 | curfew set <einstellung> <wert>\nEinstellungen: \(settableFields.joined(separator: ", "))") }
+    guard rest.count == 2 else { fail("Aufruf: momban set nachtruhe 21:45-06:00 | momban set <einstellung> <wert>\nEinstellungen: \(settableFields.joined(separator: ", "))") }
     var changes: [(String, String)] = []
     if rest[0] == "nachtruhe" {
         let p = rest[1].split(separator: "-").map(String.init)
@@ -153,7 +153,7 @@ case "lock":
     }
     guard let u = until else {
         let c = store.loadConfig()
-        refuse(c.enabled ? "Der Bildschirm ist ab \(c.screenEnd ?? c.end) für die Agents frei; die nächste Sperre kommt um \(c.start)." : "curfew ist aus.", c.enabled ? "screen_free" : "off")
+        refuse(c.enabled ? "Der Bildschirm ist ab \(c.screenEnd ?? c.end) für die Agents frei; die nächste Sperre kommt um \(c.start)." : "Momban ist aus.", c.enabled ? "screen_free" : "off")
     }
     out("Gesperrt bis \(df.string(from: u)).", ["ok": true, "until": iso.string(from: u)])
 
@@ -167,35 +167,35 @@ case "log":
 
 case "doctor":
     var issues: [String] = []
-    if !agentRunning() { issues.append("Die curfew-App läuft nicht. Starten: launchctl kickstart gui/\(getuid())/org.curfew.agent") }
-    let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/org.curfew.agent.plist")
+    if !agentRunning() { issues.append("Die Momban-App läuft nicht. Starten: launchctl kickstart gui/\(getuid())/org.momban.agent") }
+    let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/org.momban.agent.plist")
     if !FileManager.default.fileExists(atPath: plist.path) { issues.append("LaunchAgent fehlt: scripts/install.sh ausführen.") }
     let nmh = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google/Chrome/NativeMessagingHosts/\(hostName).json")
     if !FileManager.default.fileExists(atPath: nmh.path) { issues.append("Chrome-Anbindung fehlt: scripts/install.sh ausführen.") }
-    if browserSilent(store.loadBrowser(), chromeRunning: chromeRunning(), now: Date()) { issues.append("Chrome läuft, aber die curfew-Erweiterung meldet sich nicht (entfernt oder ausgeschaltet?). chrome://extensions prüfen.") }
+    if browserSilent(store.loadBrowser(), chromeRunning: chromeRunning(), now: Date()) { issues.append("Chrome läuft, aber die Momban-Erweiterung meldet sich nicht (entfernt oder ausgeschaltet?). chrome://extensions prüfen.") }
     if FileManager.default.fileExists(atPath: "/Applications/Cold Turkey Blocker.app") { issues.append("Cold Turkey ist installiert. Prüfen, dass dort kein Abend-Block läuft, sonst sperren zwei Programme.") }
     out(issues.isEmpty ? "Alles in Ordnung." : issues.map { "· " + $0 }.joined(separator: "\n"), ["ok": issues.isEmpty, "issues": issues])
     exit(issues.isEmpty ? 0 : 1)
 
 case "help", "-h", "--help":
     print("""
-    curfew: Nachtruhe für den Mac
+    Momban: Nachtruhe für den Mac
 
-      curfew status [--json]               Was gerade gilt
-      curfew set nachtruhe 21:45-06:00     Zeiten ändern (früher: sofort, später: nach 24 h)
-      curfew set <einstellung> <wert>      \(settableFields.joined(separator: ", "))
-      curfew set youtube 45                YouTube-Minuten pro Tag (weniger: sofort, mehr: nach 24 h)
-      curfew set linkedin 15               LinkedIn-Feed-Minuten pro Tag
-      curfew set linkedin-beitraege 15     LinkedIn-Feed-Beiträge pro Tag
-      curfew set bildschirm-frei 23:30     Bildschirm ab dann frei (Agents), Browser bleibt bis Ende zu
-      curfew extend                        +5 Minuten, einmal pro Abend, in den letzten 5 Minuten
-      curfew lock                          Jetzt sperren (bis Ende der Nachtruhe)
-      curfew log [n]                       Letzte Ereignisse
-      curfew doctor                        Prüft die Installation
-      curfew config                        Alle Werte als JSON
+      momban status [--json]               Was gerade gilt
+      momban set nachtruhe 21:45-06:00     Zeiten ändern (früher: sofort, später: nach 24 h)
+      momban set <einstellung> <wert>      \(settableFields.joined(separator: ", "))
+      momban set youtube 45                YouTube-Minuten pro Tag (weniger: sofort, mehr: nach 24 h)
+      momban set linkedin 15               LinkedIn-Feed-Minuten pro Tag
+      momban set linkedin-beitraege 15     LinkedIn-Feed-Beiträge pro Tag
+      momban set bildschirm-frei 23:30     Bildschirm ab dann frei (Agents), Browser bleibt bis Ende zu
+      momban extend                        +5 Minuten, einmal pro Abend, in den letzten 5 Minuten
+      momban lock                          Jetzt sperren (bis Ende der Nachtruhe)
+      momban log [n]                       Letzte Ereignisse
+      momban doctor                        Prüft die Installation
+      momban config                        Alle Werte als JSON
 
     Abgelehnte Änderungen enden mit Exit-Code 3.
     """)
 default:
-    fail("Unbekannter Befehl: \(cmd). `curfew help` zeigt alle.")
+    fail("Unbekannter Befehl: \(cmd). `momban help` zeigt alle.")
 }

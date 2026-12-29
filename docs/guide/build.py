@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds docs/guide/curfew-design-guide.html, one file with everything in it, from
+"""Builds docs/guide/momban-design-guide.html, one file with everything in it, from
 page.html, tokens.json, the font of the Chrome half and the pictures in docs/screens.
 
     python3 docs/guide/build.py
@@ -71,6 +71,6 @@ def fill(m):
 
 
 html = re.sub(r"\{\{([^{}]+)\}\}", fill, (HERE / "page.html").read_text())
-out = HERE / "curfew-design-guide.html"
+out = HERE / "momban-design-guide.html"
 out.write_text(html)
 print(out, len(html) // 1024, "KB")

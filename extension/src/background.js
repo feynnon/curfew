@@ -22,13 +22,13 @@ const POLL_MINUTES = DEV ? 0.1 : 1; // 6 s in dev (unpacked may poll faster than
 // One look for every state; the word on it says which (docs/design.md: no colours).
 const BADGE = { ground: "#3a3a3a", text: "#ededed" };
 async function updateBadge() {
-  const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "curfew"]);
+  const data = await chrome.storage.local.get(["settings", "state", "paused", "health", "ytState", "momban"]);
   LFL.setLang(data.settings?.lang);
-  if (LFL.nightActive(data.curfew?.night)) {
+  if (LFL.nightActive(data.momban?.night)) {
     await chrome.action.setBadgeText({ text: LFL.t("badgeNight") });
     await chrome.action.setBadgeBackgroundColor({ color: BADGE.ground });
     if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: BADGE.text });
-    await chrome.action.setTitle({ title: LFL.t("tipNight", data.curfew.night.until_hm || "") });
+    await chrome.action.setTitle({ title: LFL.t("tipNight", data.momban.night.until_hm || "") });
     return;
   }
   const s = LFL.summary(data);
@@ -125,27 +125,27 @@ function ensureAlarm() {
 chrome.alarms.onAlarm.addListener(async (a) => {
   if (a.name !== "tick") return;
   await updateBadge(); // also rolls the badge over at midnight
-  await syncCurfew(false);
+  await syncMomban(false);
   if (DEV) await checkForUpdates();
 });
 
-// ---- curfew (native app) --------------------------------------------------------------------
-// curfew owns the limits (one rule for everything: lowering applies now, raising after 24 h) and the
-// Nachtruhe. We report today's usage and get back limits and whether the night runs. Without curfew
+// ---- Momban (native app) --------------------------------------------------------------------
+// Momban owns the limits (one rule for everything: lowering applies now, raising after 24 h) and the
+// Nachtruhe. We report today's usage and get back limits and whether the night runs. Without Momban
 // (e.g. a store install) sendNativeMessage fails and the extension works on its own as before.
-const HOST = "org.curfew.host";
+const HOST = "org.momban.host";
 const SYNC_MS = 30000;
 let lastSync = 0;
 
-async function askCurfew(msg) {
+async function askMomban(msg) {
   return await chrome.runtime.sendNativeMessage(HOST, msg);
 }
 
-async function applyCurfewReply(r) {
+async function applyMombanReply(r) {
   if (!r || !r.ok) return;
-  const { settings = {}, curfew: old } = await chrome.storage.local.get(["settings", "curfew"]);
-  const curfew = { connected: true, at: Date.now(), night: r.night || null, limits: r.limits || {}, pending: r.pending || [], nachtruhe: r.nachtruhe };
-  const updates = { curfew };
+  const { settings = {}, momban: old } = await chrome.storage.local.get(["settings", "momban"]);
+  const momban = { connected: true, at: Date.now(), night: r.night || null, limits: r.limits || {}, pending: r.pending || [], nachtruhe: r.nachtruhe };
+  const updates = { momban };
   const next = { ...settings };
   let changed = false;
   for (const k of ["maxMinutes", "maxPosts", "ytMaxMinutes"]) {
@@ -155,21 +155,21 @@ async function applyCurfewReply(r) {
       changed = true;
     }
   }
-  // curfew applies its own ratchet; the extension's "stricter of old and new today" no longer applies.
+  // Momban applies its own ratchet; the extension's "stricter of old and new today" no longer applies.
   for (const k of ["prevMaxMinutes", "prevMaxPosts", "prevYtMaxMinutes", "changedDay"]) {
     if (k in next) {
       delete next[k];
       changed = true;
     }
   }
-  // curfew speaks German; a fresh install connected to it starts in German (the popup can switch).
+  // Momban speaks German; a fresh install connected to it starts in German (the popup can switch).
   if (!("lang" in next)) {
     next.lang = "de";
     changed = true;
   }
   if (changed) updates.settings = next;
   // Today's usage never goes down: after a reset of this extension's storage (reinstall, new id)
-  // curfew gives back what was already used today.
+  // Momban gives back what was already used today.
   const u = r.usage;
   if (u && u.day === LFL.today()) {
     const got = await chrome.storage.local.get(["state", "ytState"]);
@@ -180,11 +180,11 @@ async function applyCurfewReply(r) {
       updates.state = { ...li, usedMs: Math.max(li.usedMs, u.linkedinUsedMs), posts: Math.max(li.posts, u.linkedinPosts) };
     }
   }
-  const same = old && JSON.stringify({ ...old, at: 0 }) === JSON.stringify({ ...curfew, at: 0 });
+  const same = old && JSON.stringify({ ...old, at: 0 }) === JSON.stringify({ ...momban, at: 0 });
   if (!same || changed || !old || updates.ytState || updates.state || Date.now() - old.at > 60000) await chrome.storage.local.set(updates);
 }
 
-async function syncCurfew(force) {
+async function syncMomban(force) {
   if (!force && Date.now() - lastSync < SYNC_MS) return;
   lastSync = Date.now();
   const d = await chrome.storage.local.get(["settings", "state", "paused", "ytState", "health"]);
@@ -200,21 +200,21 @@ async function syncCurfew(force) {
     problems: Object.values(d.health || {}).map((p) => p.msg),
   };
   try {
-    await applyCurfewReply(await askCurfew(msg));
+    await applyMombanReply(await askMomban(msg));
   } catch {
-    const { curfew } = await chrome.storage.local.get("curfew");
+    const { momban } = await chrome.storage.local.get("momban");
     // Keep a running night until its end (fail closed); otherwise mark as not connected.
-    if (curfew?.connected) await chrome.storage.local.set({ curfew: { ...curfew, connected: false } });
+    if (momban?.connected) await chrome.storage.local.set({ momban: { ...momban, connected: false } });
   }
 }
 
-// The popup changes limits through curfew.
+// The popup changes limits through Momban.
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  if (!m || !m.curfewSet) return;
+  if (!m || !m.mombanSet) return;
   (async () => {
     try {
-      const r = await askCurfew({ type: "set", field: m.curfewSet.field, value: m.curfewSet.value });
-      await applyCurfewReply(r);
+      const r = await askMomban({ type: "set", field: m.mombanSet.field, value: m.mombanSet.value });
+      await applyMombanReply(r);
       reply(r?.set || { result: "invalid" });
     } catch (e) {
       reply({ result: "error", message: String(e?.message || e) });
@@ -242,7 +242,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && (changes.state || changes.settings || changes.paused || changes.health || changes.ytState || changes.curfew)) updateBadge();
+  if (area === "local" && (changes.state || changes.settings || changes.paused || changes.health || changes.ytState || changes.momban)) updateBadge();
 });
 
 // Install, update and every reload (also the self-reload above).
@@ -267,4 +267,4 @@ chrome.runtime.onStartup.addListener(async () => {
 
 ensureAlarm();
 updateBadge();
-syncCurfew(true);
+syncMomban(true);
