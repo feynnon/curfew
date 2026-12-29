@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Tür beim Abtippen</title>
+<style>
+@font-face{font-family:'Host Grotesk';src:url(data:font/ttf;base64,__FONT__);font-weight:300 800}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#141414;color:#ededed;font:400 15px/22px 'Host Grotesk',system-ui,sans-serif;display:flex;flex-direction:column}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px 16px 0}
+svg{display:block;width:100%;height:auto;max-height:calc(100vh - 128px);background:#000;border-radius:4px}
+nav{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:center;align-items:center;padding:16px}
+nav div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;height:36px;padding:0 16px;border-radius:999px;border:1px solid #3a3a3a;background:none;color:#ededed;cursor:pointer}
+button:hover{background:#262626}
+button[aria-pressed=true]{background:#ededed;color:#000;border-color:#ededed}
+button:focus-visible{outline:2px solid #ededed;outline-offset:2px}
+p{margin:0;width:100%;text-align:center;color:#8a8a8a;font-size:13px;line-height:18px}
+input{position:absolute;opacity:0;pointer-events:none;height:1px;width:1px}
+</style>
+</head>
+<body>
+<div id="stage"><svg viewBox="0 0 1440 900" role="img" aria-label="Sperrbildschirm beim Abtippen"><g id="g"></g></svg></div>
+<nav>
+<div id="which" role="group" aria-label="Entwurf"></div>
+<div id="jump" role="group" aria-label="Zustand"></div>
+<p id="hint">Tippt von selbst. Sobald du tippst, übernimmst du. Hier sind es 40 Wörter statt 400.</p>
+</nav>
+<input id="in" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Wörter abtippen">
+<script>__DOOR__</script>
+<script>
+const D = window.Door, $ = i => document.getElementById(i), T = 40;
+const WORDS = 'laterne wolke fenster decke apfel stille kissen regen nebel lampe treppe garten mond feder brücke wiese klar dach funke ufer tasse winter schnee ruhe birke wecker sessel hafen kerze blatt stern wald teppich mantel insel vogel abend traum anker morgen'.split(' ');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const DRAFTS = [['side', '1 · Er hält dagegen'], ['gap', '2 · Türspalt'], ['above', '3 · Drehtür'], ['under', '4 · Licht unter der Tür']];
+let draft = 'side', S;
+const m = document.createElement('canvas').getContext('2d');
+const width = w => { m.font = "300 104px 'Host Grotesk'"; m.letterSpacing = '-3.12px'; return m.measureText(w).width; };
+
+// What is drawn runs after what was typed: every value has a target and a time.
+function reset(index = 0, asleep = true) {
+  S = { index, typed: 0, wrong: false, shake: 1, back: 0, kick: 0, p: index / T, step: 0, stepTo: 0, pose: D.poseAt(index / T), foot: null, end: 0, over: false, wake: asleep ? 0 : 1, waking: false, hold: 0 };
+  wakeLoop();
+}
+function key(ch) {
+  if (S.over) return;
+  if (!S.wake && !S.waking) { S.waking = true; if (calm.matches) S.wake = 1; }
+  const w = WORDS[S.index];
+  if (ch === w[S.typed]) {
+    S.typed++; S.wrong = false; S.kick = Math.max(S.kick, .45);
+    if (S.typed === w.length) { S.index++; S.typed = 0; S.kick = 1; S.stepTo = S.stepTo ? 0 : 1; if (S.index === T) S.over = true; }
+  } else { S.wrong = true; S.shake = 0; S.back = 1; S.kick = 0; }
+  wakeLoop();
+}
+const ease = (a, b, dt, t) => Math.abs(b - a) < .0005 ? b : a + (b - a) * (1 - Math.exp(-dt / t));
+function step(dt) {
+  const still = calm.matches;
+  if (S.waking && S.wake < 1) S.wake = Math.min(1, S.wake + dt / 500);
+  S.p = still ? S.index / T : ease(S.p, S.index / T, dt, 90);
+  S.pose = still ? D.poseAt(S.index / T) : ease(S.pose, D.poseAt(S.index / T), dt, 130);
+  S.kick = still ? 0 : ease(S.kick, 0, dt, 110);
+  S.back = still ? 0 : ease(S.back, 0, dt, 150);
+  S.step = still ? 0 : ease(S.step, S.stepTo, dt, 80);
+  S.shake = still ? 1 : Math.min(1, S.shake + dt / 300);
+  if (S.over) S.end = still ? 1 : Math.min(1, S.end + dt / 1100);
+  const door = D.lerp(D.S1.x0, D.S1.x1, S.p); S.foot = S.foot == null || still ? door : ease(S.foot, door, dt, 170);
+  S.lag = S.foot - door;
+  return !(S.p === S.index / T && !S.kick && !S.back && S.step === (still ? 0 : S.stepTo) && S.shake >= 1 && (S.wake === 0 || S.wake === 1) && (!S.over || S.end >= 1) && Math.abs(S.lag) < .05);
+}
+function draw() {
+  const w = WORDS[Math.min(S.index, T - 1)], t = S.wake, k = t * t * (3 - 2 * t), v = draft;
+  const s = { ...S, headless: t < 1, step: S.pose < .5 && v === 'side' ? 0 : S.step, word: w, width: width(w), prev: WORDS[S.index - 1] || '', next: WORDS[S.index + 1] || '', total: T, shake: calm.matches ? 0 : 8 * Math.sin(S.shake * Math.PI * 4) };
+  let out = '';
+  if (t < 1) out += rest(k, v);
+  if (t > 0) out += `<g opacity="${k * k}">${D.scenes[v](s)}</g>` + (S.over ? '' : `<g opacity="${k}">${D.words(s)}</g>`);
+  if (S.over && S.end > .7) out += `<rect width="1440" height="900" fill="#000" opacity="${(S.end - .7) / .3}"/>`;
+  $('g').innerHTML = out;
+}
+// The resting screen. In draft 1 its ring becomes the head, in 3 the revolving door.
+function rest(k, v) {
+  const to = { side: [D.S1.x0 + 2 + 22 + 7 * S.kick, D.S1.y - 3 - 134, 13], above: [720, 176, 112] }[v], [x, y, r] = to ? [D.lerp(720, to[0], k), D.lerp(432, to[1], k), D.lerp(230, to[2], k)] : [720, 432, 230];
+  const o = to ? 1 : 1 - k, t = (yy, z, c, s, wt) => `<text x="720" y="${yy}" text-anchor="middle" fill="${c}" style="font:${wt} ${z}px 'Host Grotesk';letter-spacing:${z > 40 ? '-.02em' : 0}">${s}</text>`;
+  const a = .034 * 2 * Math.PI;
+  return `<g opacity="${o}"><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#2b2b2b" stroke-width="1.5"/>`
+    + (v === 'side' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ededed" stroke-width="2.5" opacity="${k}"/>` : '')
+    + `<path d="M${x} ${y - r}A${r} ${r} 0 0 1 ${x + r * Math.sin(a)} ${y - r * Math.cos(a)}" fill="none" stroke="#ededed" stroke-width="3" stroke-linecap="round" opacity="${1 - k}"/></g>`
+    + `<g opacity="${Math.max(0, 1 - 2.5 * k)}">` + t(424, 64, '#ededed', 'Gute Nacht.', 300) + t(468, 20, '#8a8a8a', 'Nachtruhe bis 06:00', 400) + t(498, 15, '#8a8a8a', 'Deine Agents arbeiten weiter.', 400)
+    + t(852, 13, '#8a8a8a', 'Zum vorzeitigen Entsperren einfach lostippen', 400) + '</g>';
+}
+
+// Nothing runs while nobody types.
+let raf = 0, last = 0;
+const wakeLoop = () => { if (!raf && !window.MANUAL) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+function tick(now) { const more = step(Math.min(50, now - last)); last = now; draw(); raf = more ? requestAnimationFrame(tick) : 0; }
+
+// ---- the page types by itself until someone else does
+const SLIPS = { 5: 2, 18: 1, 28: 3 };
+let auto = 0, slipped = -1;
+function autoNext() {
+  if (S.over) { reset(0); slipped = -1; return 1600; }
+  const w = WORDS[S.index];
+  if (SLIPS[S.index] === S.typed && slipped !== S.index) { slipped = S.index; key('#'); return 620; }
+  const first = !S.wake && !S.waking; key(w[S.typed]);
+  return first ? 700 : S.over ? 2200 : S.typed === 0 ? 170 : 95;
+}
+const play = d => { clearTimeout(auto); auto = window.MANUAL ? 0 : setTimeout(() => play(autoNext()), d); };
+const mine = () => { clearTimeout(auto); auto = 0; $('hint').textContent = 'Du tippst. Ein falscher Buchstabe, und er hält dagegen. Esc löscht das Wort.'; };
+function press(ch) { if (auto) { mine(); } if (S.over && S.end >= 1) reset(0); key(ch.toLowerCase()); }
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') { S.typed = 0; S.wrong = false; wakeLoop(); return; }
+  if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  if (e.key.length === 1 && e.key !== ' ') { e.preventDefault(); press(e.key); }
+});
+$('in').addEventListener('input', e => { const v = e.target.value; e.target.value = ''; for (const c of v) if (c !== ' ') press(c); });
+$('stage').addEventListener('click', () => $('in').focus());
+
+for (const [id, name] of DRAFTS) {
+  const b = document.createElement('button'); b.textContent = name; b.id = 'd-' + id;
+  b.onclick = () => { draft = id; mark(); b.blur(); wakeLoop(); draw(); }; $('which').append(b);
+}
+const mark = () => { for (const [id] of DRAFTS) $('d-' + id).setAttribute('aria-pressed', id === draft); };
+for (const [name, i] of [['Von vorn', 0], ['Hälfte', 20], ['Letztes Wort', 39]]) {
+  const b = document.createElement('button'); b.textContent = name;
+  b.onclick = () => { reset(i, i === 0); slipped = -1; $('hint').textContent = 'Tippt von selbst. Sobald du tippst, übernimmst du. Hier sind es 40 Wörter statt 400.'; play(900); b.blur(); }; $('jump').append(b);
+}
+mark(); reset(0); draw();
+document.fonts.load("300 104px 'Host Grotesk'").then(() => { draw(); play(1500); });
+</script>
+</body>
+</html>
