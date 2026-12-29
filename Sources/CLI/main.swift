@@ -35,6 +35,10 @@ func phaseInfo(_ c: Config, _ s: State, _ now: Date) -> (String, [String: Any]) 
     case .off: return ("aus", ["phase": "off"])
     case .free(let at, let warn):
         let left = at.timeIntervalSince(now)
+        if let night = runningNight(c, s, now: now) { // the screen is free early, the night still runs
+            return ("Bildschirm frei · Nachtruhe bis \(df.string(from: night.end)) · nächste Sperre um \(df.string(from: at))",
+                    ["phase": "free", "night_until": iso.string(from: night.end), "lock_at": iso.string(from: at), "seconds_left": Int(left)])
+        }
         let t = warn ? "frei · Nachtruhe in \(fmtCountdown(left))" : "frei · Nachtruhe um \(df.string(from: at))"
         return (t, ["phase": warn ? "warning" : "free", "lock_at": iso.string(from: at), "seconds_left": Int(left)])
     case .unlocked(let relock, let end):

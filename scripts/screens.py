@@ -13,6 +13,7 @@ import json, os, pathlib, shutil, subprocess, sys, tempfile, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = pathlib.Path(os.environ.get("CURFEW_APP", ROOT / "build/Curfew.app"))
 RUN = pathlib.Path.home() / ".backstage/run"
+BACKSTAGE = pathlib.Path(os.environ.get("BACKSTAGE", pathlib.Path.home() / "PycharmProjects/backstage")) / "backstage"
 DAY = "2026-12-28"
 BASE = {"enabled": True, "start": "21:45", "end": "06:00", "words": 400, "freeMinutes": 30, "warnMinutes": 30,
         "extendMinutes": 5, "extendWindowMinutes": 5, "dimSeconds": 60, "pending": []}
@@ -84,6 +85,9 @@ def shoot(name, s, out):
             pid = subprocess.run(["pgrep", "-f", str(data)], capture_output=True, text=True).stdout.split()
             if pid: break
         pid = int(pid[0])
+        # A fresh app is in front for up to a second, even with `open -g`: hand the keyboard back at once.
+        # No captured output: the guard keeps running and would hold the pipe open.
+        subprocess.run([str(BACKSTAGE), "keep", str(pid)], check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(float(s.get("wait", 3.5)))
         if "keys" in s:
             words = (data / "test-words").read_text().split()
@@ -103,7 +107,7 @@ def shoot(name, s, out):
                 time.sleep(0.06)
         f = out / f"{name}.png"
         if s.get("full"):
-            subprocess.run([str(pathlib.Path(os.environ.get("BACKSTAGE", pathlib.Path.home() / "PycharmProjects/backstage")) / "backstage"), "shot", str(f)], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([str(BACKSTAGE), "shot", str(f)], check=True, stdout=subprocess.DEVNULL)
         else:  # the largest window of the app without the menu-bar item
             w = max((w for w in windows(pid) if 40 < w[3] < (120 if name.startswith("pill") else 9999)), key=lambda w: w[2] * w[3])
             subprocess.run(["screencapture", "-x", "-o", "-l", str(int(w[0])), str(f)], check=True)
