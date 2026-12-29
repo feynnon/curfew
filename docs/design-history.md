@@ -14,7 +14,7 @@ Every state photographed in the real app and held against the design system. Wha
 - The lock screen came at once, and brighter for a moment, because the dimming left before the black was there.
 - The Chrome half had its own look: white and dark cards, green, red, system font.
 - The Chrome half's stylesheets had 47 different colours, the app 11 more by hand. They come from tokens.json now, and a check fails if a stray one comes back.
-Four versions of the resting lock screen are on the canvas, page "Sperrbildschirm: Ring": ring around the words (recommended, built), 24 h dial, horizon, small ring at the top.
+Four versions of the resting lock screen are on the canvas, page "Sperrbildschirm: Ring": ring around the words (picked 2026-12-29, built), 24 h dial, horizon, small ring at the top.
 
 ## Design system Eclipse (2026-12-25)
 The owner approved the dial window. Built from it and the Eclipse lock screen: https://claude.ai/artifact/61JDb2JAXixvBmj8bjjdRu, with a copy in `docs/design-system/` (tokens.json, README, component specs).
