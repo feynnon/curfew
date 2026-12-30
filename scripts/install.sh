@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BUILD="${MOMBAN_BUILD:-build}"  # tests: a stand-in for the app
-[ -d "$BUILD/Momban.app" ] && [ -x "$BUILD/momban" ] || scripts/build.sh
+[ -n "${MOMBAN_BUILD:-}" ] || scripts/build.sh  # always: what lies in build/ may be from before the last merge
 . scripts/migrate.sh
 migrate_check "$BUILD/momban"
 
