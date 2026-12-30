@@ -405,7 +405,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let leaving = shields; shields = []
         for (i, w) in leaving.enumerated() {
             if morning { fadeAway(w, main: i == 0) }
-            w.onKey = nil; w.discardCursorRects(); w.orderOut(nil)
+            w.onKey = nil; w.discardCursorRects(); putAway(w)
         }
         hidePointer(false)
         if !leaving.isEmpty { model.store.log("shield_down") }
@@ -417,8 +417,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         w.contentView = NSHostingView(rootView: LockView(m: model, main: main, shown: true))
         w.alphaValue = shield.alphaValue
         w.setFrame(shield.frame, display: true); w.orderFrontRegardless()
-        fade(w, to: 0, Motion.morning) { w.orderOut(nil) }
+        fade(w, to: 0, Motion.morning) { self.putAway(w) }
     }
+    /// AppKit may keep a window that is out of sight, and its views would go on working: after an early unlock
+    /// the lock's view was still evaluated twice a second.
+    func putAway(_ w: NSWindow) { w.orderOut(nil); w.contentView = nil }
     var pointerHidden = false
     /// There is nothing to click on the lock screen, so no pointer lies on its words.
     func hidePointer(_ hide: Bool) {
