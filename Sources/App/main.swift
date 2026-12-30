@@ -158,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        status.button?.image = ringIcon(0.25)
+        status.button?.image = menuBarMark()
         status.button?.imagePosition = .imageLeading; status.button?.setAccessibilityLabel("Momban")
         status.button?.target = self; status.button?.action = #selector(togglePopover)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -421,16 +421,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pointerHidden = hide; if hide { NSCursor.hide() } else { NSCursor.unhide(); NSCursor.arrow.set() } // or the lock's empty cursor may stick
     }
 
-    func ringIcon(_ part: CGFloat) -> NSImage {
-        let img = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { r in
-            let c = NSPoint(x: 8, y: 8)
-            let p = NSBezierPath(); p.appendArc(withCenter: c, radius: 6.25, startAngle: 0, endAngle: 360); p.lineWidth = 1.5
-            NSColor.black.withAlphaComponent(0.35).setStroke(); p.stroke()
-            let a = NSBezierPath(); a.appendArc(withCenter: c, radius: 6.25, startAngle: 90, endAngle: 90 - 360 * part, clockwise: true)
-            a.lineWidth = 1.5; a.lineCapStyle = .round; NSColor.black.setStroke(); a.stroke()
-            return true
-        }
-        img.isTemplate = true
+    /// The gate in the sun, in the menu bar's own colour. Always the same; the time beside it is what changes.
+    func menuBarMark() -> NSImage {
+        let img = Bundle.main.url(forResource: "MenuBar", withExtension: "svg").flatMap(NSImage.init(contentsOf:)) ?? NSImage(named: NSImage.statusAvailableName)!
+        img.size = NSSize(width: 16, height: 16); img.isTemplate = true
         return img
     }
 }

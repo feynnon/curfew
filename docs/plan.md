@@ -7,7 +7,7 @@ let agents work at night and want to be sent to bed themselves.
 - [x] Name: **Momban**, checked against apps, packages and domains (`docs/research/2026-12-28-name.md`)
 - [x] Rename app, command, data folder, Chrome host and repository, with a migration
 - [ ] Trademark registers looked up by hand (TMview, USPTO, DPMA)
-- [ ] Logo: app icon, small sizes, menu-bar mark, extension icon
+- [x] Logo: app icon, small sizes, menu-bar mark, extension icon
 - [x] Design polish of pill, menu, lock screen, Chrome notice
 - [x] Typing: someone holds the door shut
 - [x] Dusk: a soft, reddish light in the last five minutes before the lock; the lock itself stays black

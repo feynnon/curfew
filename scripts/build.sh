@@ -17,6 +17,7 @@ APP=build/Momban.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Fonts"
 $SW Sources/Core/*.swift Sources/App/*.swift -o "$APP/Contents/MacOS/Momban"
 cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/"
+cp Resources/AppIcon.icns Resources/MenuBar.svg "$APP/Contents/Resources/"  # drawn by design/icon/draw.py
 VERSION=$(cat VERSION)
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
@@ -25,6 +26,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>CFBundleIdentifier</key><string>org.momban.app</string>
 <key>CFBundleName</key><string>Momban</string>
 <key>CFBundleExecutable</key><string>Momban</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>CFBundleVersion</key><string>$VERSION</string>

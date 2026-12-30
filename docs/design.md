@@ -35,8 +35,8 @@ Use the names, never a value.
 
 - Text has 4.5:1 or more. `scripts/tokens.py --check` measures every pair and is part of
   the merge gate; add a pair when a colour gets a new ground.
-- There is no hue, with one exception: the dusk, the light over the screen in the last five
-  minutes before the lock (see Dusk). `dusk-glow`, `dusk-red` and `dusk-wine` exist only
+- There is no hue, with two exceptions: the app's icon (see Icon) and the dusk, the light
+  over the screen in the last five minutes before the lock (see Dusk). `dusk-glow`, `dusk-red` and `dusk-wine` exist only
   there: never in the closed lock, the pill, the menu, text or Chrome.
 - States are told in words and by the ring, never by a colour.
 - macOS "Increase contrast" and `prefers-contrast` in Chrome switch to the second theme.
@@ -200,6 +200,22 @@ Things fade; only the ring, a wrong word and the person at the door move. Times 
   its new place with every word.
 
 ✗ anything that loops, bounces or pulses
+
+## Icon
+
+A gate standing in the low sun: Momban is the gatekeeper, and the day is ending. One shape,
+three drawings, all made by [`design/icon/draw.py`](../design/icon/draw.py):
+
+| Drawing | Where |
+|---|---|
+| `app.svg` | the app from 128 pixels up, Chrome at 128 |
+| `small.svg`, bigger sun, wider gate | the app at 64 pixels, Chrome at 16, 32 and 48 |
+| `Resources/MenuBar.svg`, one colour | the menu bar, 16 points |
+
+The menu bar's mark never changes; the time beside it does. Rules for use:
+[`design/icon/README.md`](../design/icon/README.md).
+
+✗ a badge, a state or a movement in the mark; the icon inside pill, menu or lock screen
 
 ## Voice
 
