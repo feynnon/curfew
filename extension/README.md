@@ -148,7 +148,7 @@ für jede Anfrage einen lokalen Nachbau mit dem echten Aufbau (`test/mock-feed.h
 npm install
 npx playwright install chromium
 npm test            # 72 Prüfungen (Deutsch) + 10 Store-/Englisch-Prüfungen (test/store.mjs), Screenshots in test/out/
-node scripts/make-icons.mjs   # Icons neu rendern
+../design/icon/draw.py   # Icons neu rendern
 ```
 
 Geprüft wird: Zähler, Sperre nach N Beiträgen und nach Zeit, keine Scrollbar, Nachrichten/Jobs/Einzelbeitrag frei
