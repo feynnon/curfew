@@ -24,6 +24,13 @@ Every state photographed in the real app and held against the design system. Wha
 - The Chrome half's stylesheets had 47 different colours, the app 11 more by hand. They come from tokens.json now, and a check fails if a stray one comes back.
 Four versions of the resting lock screen are on the canvas, page "Sperrbildschirm: Ring": ring around the words (picked 2026-12-29, built), 24 h dial, horizon, small ring at the top.
 
+## Dusk (2026-12-30)
+The owner liked how the soft, reddish language of thecurfew.app says evening. Only that idea was taken, not its half sun. Four versions, in `design/dusk/` and on the canvas, page "Abenddämmerung":
+1. **Horizon** (recommended, picked): a red glow along the bottom edge, the night from the top. The draft began 30 minutes before; the owner wanted it only in the last five.
+2. **Only the pill:** it sinks from brick red to black. Quietest, but gone with the pill's ×.
+3. **Red light:** even red over everything. Colours are wrong for ten minutes, grey text falls to 3.6:1.
+4. **Eclipse:** the light closes to a circle that becomes the lock's ring. Impressive rather than sleepy.
+
 ## Design system Eclipse (2026-12-25)
 The owner approved the dial window. Built from it and the Eclipse lock screen: https://claude.ai/artifact/61JDb2JAXixvBmj8bjjdRu, with a copy in `docs/design-system/` (tokens.json, README, component specs).
 

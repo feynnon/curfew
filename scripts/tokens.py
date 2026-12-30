@@ -54,7 +54,7 @@ def swift():
          "import AppKit", "import SwiftUI", "",
          "/// The second value is for System Settings › Accessibility › Display › Increase contrast.",
          "private func colour(_ usual: Int, _ more: Int) -> Color {",
-         "    let v = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? more : usual",
+         "    let v = moreContrast ? more : usual",
          "    return Color(red: Double(v >> 16) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)",
          "}", "", "enum Ink {"]
     for t in T["color"]["tokens"]:
@@ -86,7 +86,7 @@ def check():
             r = ratio(c[a], c[b])
             print(f"{'ok' if r >= least else 'NO':3}{r:5.1f}:1  {a} on {b} ({theme['name']}, at least {least})")
             if r < least: bad.append(f"{a} on {b}: {r:.2f}:1, needs {least}:1")
-    known = {v.lower() for t in T["color"]["themes"] for v in colours(t["id"]).values()}
+    known = {v.lower() for t in T["color"]["themes"] for n, v in colours(t["id"]).items() if not n.startswith("dusk-")}
     for f in ("night.css", "content.css", "youtube.css", "options.html"):
         for n, line in enumerate((ROOT / "extension/src" / f).read_text().splitlines(), 1):
             if "/* page */" in line: continue  # takes the colour of the site it stands in
@@ -97,6 +97,7 @@ def check():
         for n, line in enumerate(f.read_text().splitlines(), 1):
             if re.search(r"Color\((white|red|hue|\.sRGB)|Color\.(gray|white|red|blue)|\.font\(\.(system|custom)", line) and "// not a token" not in line:
                 bad.append(f"{f.relative_to(ROOT)}:{n}: colour or font without a token: {line.strip()[:80]}")
+        if f.name != "DuskView.swift" and "Ink.dusk" in f.read_text(): bad.append(f"{f.relative_to(ROOT)}: the dusk's colours belong to DuskView.swift only")
     for b in bad: print("✗", b)
     return 1 if bad else 0
 

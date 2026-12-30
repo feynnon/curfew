@@ -1,8 +1,9 @@
-// The half hour before the lock, four ways. One function of the seconds left, used by the
+// The time before the lock, four ways. The owner picked the horizon, from five minutes before (2026-12-30);
+// it is built in Sources/Core/Dusk.swift with the same numbers. One function of the seconds left, used by the
 // film (film.html), the boards (boards.mjs) and the contrast check (check.mjs).
 // L > 0: seconds until the lock. L <= 0: seconds since the lock, negative.
 (function (root) {
-  const W = 1440, H = 900, WARN = 1800, DIM = 60, NIGHT = 1.5, RING = 450, RY = 432
+  const W = 1440, H = 900, WARN = 1800, DUSK5 = 300, DIM = 60, NIGHT = 1.5, RING = 450, RY = 432
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
   const mix = (a, b, t) => a + (b - a) * clamp(t)
   const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t) }
@@ -23,12 +24,13 @@
   const light = {
     // 1. Horizon: red light along the bottom edge, night comes down from the top.
     horizont(L) {
-      const p = clamp((WARN - L) / (WARN - DIM)), q = L < DIM ? smooth(1 - L / DIM) : 0
-      const c = mixc(mixc(GLOW, RED, p * 0.6), RED, q)
-      const a = mix(mix(0.14, 0.46, p), 0.9, out(q)), h = mix(mix(14, 50, p), 46, q) + 60 * q * (1 - q)
+      if (L >= DUSK5) return []
+      const p = clamp((DUSK5 - L) / (DUSK5 - DIM)), q = L < DIM ? smooth(1 - L / DIM) : 0
+      const c = mixc(GLOW, RED, mix(p * 0.6, 1, q))
+      const a = mix(mix(0, 0.46, p), 0.9, out(q)), h = mix(mix(14, 50, p), 46, q) + 60 * q * (1 - q)
       const na = mix(p * 0.16, 0.97, q), foot = mix(mix(20, 60, p), 108, q), nc = mixc(mixc(BLACK, WINE, q * 5), BLACK, q ** 4)
       const top = [0, .2, .4, .6, .8, 1].map(t => `${rgba(nc, na * (1 - smooth(t) * mix(1, 0.4, q)))} ${(t * foot).toFixed(1)}%`).join(',')
-      return [`linear-gradient(180deg,${top})`, glow(c, a, mix(95, 130, q), h)]
+      return [`linear-gradient(180deg,${top})`, glow(c, a, mix(mix(95, 110, p), 130, q), h)]
     },
     // 2. Only the pill: the screen stays as it is; in the last minute it gets dark as today, a little warm.
     pille(L) { const q = L < DIM ? 1 - L / DIM : 0; return [`linear-gradient(${rgba(WINE, 0.68 * q)},${rgba(WINE, 0.68 * q)})`] },

@@ -35,11 +35,15 @@ Use the names, never a value.
 
 - Text has 4.5:1 or more. `scripts/tokens.py --check` measures every pair and is part of
   the merge gate; add a pair when a colour gets a new ground.
-- There is no hue at all. States are told in words and by the ring, never by a colour.
+- There is no hue, with one exception: the dusk, the light over the screen in the last five
+  minutes before the lock (see Dusk). `dusk-glow`, `dusk-red` and `dusk-wine` exist only
+  there: never in the closed lock, the pill, the menu, text or Chrome.
+- States are told in words and by the ring, never by a colour.
 - macOS "Increase contrast" and `prefers-contrast` in Chrome switch to the second theme.
 
 ✓ a hint in `ink-muted`
-✗ a hint in `ink-dim`, "because it's unimportant"; green for free, red for locked
+✗ a hint in `ink-dim`, "because it's unimportant"; green for free, red for locked; a pill in
+the dusk's red
 
 ## Type
 
@@ -66,7 +70,8 @@ One `display` per screen. JetBrains Mono belongs to the terminal.
 
 Steps of 4: 4, 8, 12, 16, 24, 32, 48, 64. A screen breathes, a control is tight. Corners
 are round (pill, buttons) or 22 (the menu); the lock screen has none. Hierarchy comes
-from size and grey, not from boxes: no cards, glass, gradients or shadows.
+from size and grey, not from boxes: no cards, glass, gradients or shadows. The dusk is made
+of two gradients, and nothing else is.
 
 Text gives everything its size. A third longer or shorter must not break anything:
 the pill grows, the menu's buttons go below each other, the lock's headline shrinks to
@@ -108,6 +113,28 @@ Esc closes it.
 
 ✓ "Beginn 22:30 · ab Di. 14:01"
 ✗ toggles, sliders, a settings window
+
+## Dusk
+
+It gets evening on the screen before it gets black. Five minutes before the lock a red glow
+begins along the bottom edge, unseen at first, while the night comes down from the top. In
+the last minute the night sinks to the horizon, and the red strip is the last thing to go out,
+on the black of the lock. It makes tired instead of warning.
+
+- It begins at nothing and never jumps: nobody should be able to say when it started.
+  After "+5 Minuten" it fades and begins again five minutes before the new time.
+- Until the last minute work stays readable: 4.5:1 or more in the upper two thirds, also for
+  grey text in a terminal. Only what lies at the very bottom takes on colour.
+- Only red and dark. An app that warms the screen at night takes away blue, and violet turns
+  brown under it.
+- Every click goes through it, and macOS's screenshots don't show it: agents work from them. (Screen sharing in a browser is not tested.)
+- With "Increase contrast" there is no light and no colour, only the last minute gets darker.
+  With "Reduce motion" the light stays in its place and only grows.
+- It is set anew twice a second and never animated; a whole screen in motion would keep the
+  graphics chip busy.
+
+✓ "is it getting dark?"
+✗ a sun, hills, stars; red as an alarm; a light that pulses
 
 ## Lock screen
 
@@ -163,10 +190,11 @@ Things fade; only the ring, a wrong word and the person at the door move. Times 
 | wrong key | 300 ms, 8 to each side |
 | the door after a key | 360 ms, slowing down |
 | the fall after the last word | 900 ms; the lock doesn't wait for it |
-| the lock closes: from the dimmed screen to black, then the words | 1.5 s |
+| the dusk before the lock | 5 min, the last one fastest |
+| the lock closes: from the dusk to black, then the words | 1.5 s |
 | the lock opens in the morning | 1 s |
 
-- Before the lock the screen dims for a minute. From there it only gets darker.
+- From the first moment of the dusk the screen only gets darker, until it is black.
 - Keys and clicks belong to the lock from its first moment, whatever is still fading.
 - With "Reduce motion" nothing glides, swings or falls; fading stays. The door then stands in
   its new place with every word.

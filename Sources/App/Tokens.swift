@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The second value is for System Settings › Accessibility › Display › Increase contrast.
 private func colour(_ usual: Int, _ more: Int) -> Color {
-    let v = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? more : usual
+    let v = moreContrast ? more : usual
     return Color(red: Double(v >> 16) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
 }
 
@@ -27,6 +27,12 @@ enum Ink {
     static var press: Color { colour(0x1A1A1A, 0x262626) }
     /// Text on the primary button.
     static var onInk: Color { colour(0x000000, 0x000000) }
+    /// Only in the light over the screen before the lock: how the glow at the bottom edge begins.
+    static var duskGlow: Color { colour(0xF0583A, 0xF0583A) }
+    /// Only there: what the glow sinks to in the last minute.
+    static var duskRed: Color { colour(0xA5231C, 0xA5231C) }
+    /// Only there: the tint of the dark that comes down from the top.
+    static var duskWine: Color { colour(0x2A070B, 0x2A070B) }
 }
 
 struct TextStyle { let size, tracking: CGFloat; let weight: Font.Weight }
@@ -113,7 +119,7 @@ enum Motion {
     static let fall: Double = 0.9
     /// A wrong key: the word goes ink-muted and shakes by 8px, once.
     static let shake: Double = 0.3
-    /// The lock closes: from the dimmed screen to black, then the words.
+    /// The lock closes: from the dusk to black, then the words.
     static let night: Double = 1.5
     /// The lock opens.
     static let morning: Double = 1

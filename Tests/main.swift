@@ -193,6 +193,27 @@ check(Store(dir: support.appendingPathComponent("momban")).loadConfig().words ==
 check(folder(["CURFEW_DIR": "/tmp/a"]) == "a" && folder(["CURFEW_DIR": "/tmp/a", "MOMBAN_DIR": "/tmp/b"]) == "b", "variables: the new one first, the old one still counts")
 try? FileManager.default.removeItem(at: home)
 
+// the light before the lock: begins at nothing, never jumps, only gets darker
+check(Dusk(left: 300, dim: 60) == nil && Dusk(left: 1800, dim: 60) == nil, "no dusk before the last five minutes")
+check(Dusk(left: 299.5, dim: 60)!.glow < 0.002 && Dusk(left: 299.5, dim: 60)!.night < 0.001, "dusk begins unseen")
+for still in [false, true] {
+    var last = Dusk(left: 299.9, dim: 60, still: still)!, smooth = true, darker = true
+    for i in 1...599 {
+        let d = Dusk(left: 299.9 - Double(i) / 2, dim: 60, still: still)!
+        if abs(d.glow - last.glow) > 0.02 || abs(d.night - last.night) > 0.02 || abs(d.glowHeight - last.glowHeight) > 0.02 || abs(d.red - last.red) > 0.02 { smooth = false }
+        if d.night < last.night || d.glow < last.glow - 1e-9 { darker = false }
+        last = d
+    }
+    check(smooth && darker, "dusk goes on evenly (still: \(still))")
+}
+let evening = Dusk(left: 61, dim: 60)!
+check(evening.night < 0.17 && evening.glowHeight < 0.51, "the middle stays readable until the last minute")
+check(Dusk(left: 0, dim: 60)!.night == 0.97 && Dusk(left: -5, dim: 60) == Dusk(left: 0, dim: 60), "at the lock: nearly black, and it stays")
+check(Dusk(left: 610, dim: 600)!.night > 0 && Dusk(left: 760, dim: 600) == nil && Dusk(left: 0, dim: 0) != nil, "a longer or no last minute")
+check(Dusk(left: 760, dim: 100_000) == nil && plainDim(left: 700, dim: 100_000) == 0, "a last minute of hours does not darken the screen for hours")
+check(Dusk(left: 100, dim: 60, still: true)!.glowHeight == Dusk(left: 5, dim: 60, still: true)!.glowHeight, "Reduce motion: the light stays in its place")
+check(plainDim(left: 61, dim: 60) == 0 && abs(plainDim(left: 0, dim: 60) - 0.65) < 1e-9, "Increase contrast: only the last minute, only black")
+
 // framing roundtrip
 let pipe = Pipe()
 writeNativeMessage(["type": "sync", "n": 1], pipe.fileHandleForWriting); try? pipe.fileHandleForWriting.close()

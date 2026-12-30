@@ -6,6 +6,7 @@ import SwiftUI
 struct Options {
     var testDisplay: CGDirectDisplayID? = nil  // stage only: no kiosk options, windows on this display
     var fakeNow: Date? = nil
+    var likeLive = false                       // stage only: leave the dusk out of screenshots, as in real life
     var grace: TimeInterval? = nil             // stage only: seconds after the start in which nothing locks
     static func parse() -> Options {
         var o = Options(); let a = CommandLine.arguments
@@ -13,6 +14,8 @@ struct Options {
         if let i = a.firstIndex(of: "--fake-now"), i + 1 < a.count { o.fakeNow = ISO8601DateFormatter().date(from: a[i + 1]) }
         if o.testDisplay != nil, let i = a.firstIndex(of: "--grace"), i + 1 < a.count { o.grace = TimeInterval(a[i + 1]) }
         if o.testDisplay != nil, a.contains("--reduce-motion") { stillForTest = true }
+        if o.testDisplay != nil, a.contains("--more-contrast") { contrastForTest = true }
+        o.likeLive = a.contains("--no-capture")
         if let i = a.firstIndex(of: "--data-dir"), i + 1 < a.count { setenv("MOMBAN_DIR", a[i + 1], 1) }
         return o
     }
@@ -244,11 +247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if showPill, let t: Date = ({ if case .free(let a, _) = p { return a }; if case .unlocked(let r, _) = p { return r }; return nil })(), model.pillDismissed(target: t) { showPill = false }
         if menuPanel?.isVisible == true { showPill = false }
         showPill ? showPillPanel() : hidePill()
-        // dim
-        var dimAlpha: CGFloat = 0
+        // dusk
         let lockAt: Date? = { if case .free(let a, true) = p { return a }; if case .unlocked(let r, let e) = p, r < e { return r }; return nil }()
-        if let a = lockAt { let left = a.timeIntervalSince(model.now); let d = Double(max(1, model.cfg.dimSeconds)); if left < d { dimAlpha = CGFloat(0.65 * (1 - left / d)) } }
-        if case .locked = p {} else { setDim(dimAlpha) } // the lock grows out of the dimmed screen, see showShields
+        if case .locked = p {} else { setDusk(lockAt?.timeIntervalSince(model.now)) } // the lock grows out of the dark screen, see showShields
         // shield
         if case .locked = p { showShields() } else { tearDownShields(morning: true) }
     }
@@ -294,22 +295,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }, completionHandler: finish)
     }
 
-    // dim
-    func setDim(_ a: CGFloat) {
-        if a <= 0.001 { tearDownDims(); return }
-        if dims.isEmpty {
+    // dusk: a window over each screen that lets every click through
+    var duskSeen = Date.distantPast
+    var duskNow: Dusk?   // what was painted last, without Increase contrast
+    func setDusk(_ left: TimeInterval?) {
+        let dim = model.cfg.dimSeconds
+        var paint: ((DuskView) -> Void)?
+        duskNow = nil
+        if let left {
+            if moreContrast { let a = plainDim(left: left, dim: dim); if a > 0 { paint = { $0.dim(a) } } }
+            else if let d = Dusk(left: left, dim: dim, still: reduceMotion) { duskNow = d; paint = { $0.show(d) } }
+        }
+        guard let paint else { // five more minutes, for example: it gets light again, but not with a jolt
+            let going = dims; dims = []
+            for w in going { fade(w, to: 0, Motion.arrive) { w.orderOut(nil) } }
+            return
+        }
+        let new = dims.isEmpty
+        if new {
             builtFor = screenLayout()
             for s in screens {
                 let w = NSWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
-                w.backgroundColor = .black; w.isOpaque = false; w.ignoresMouseEvents = true
+                w.isReleasedWhenClosed = false; w.animationBehavior = .none
+                w.backgroundColor = .clear; w.isOpaque = false; w.hasShadow = false; w.ignoresMouseEvents = true
                 w.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue - 1)
                 w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-                w.setFrame(s.frame, display: false); w.orderFrontRegardless(); dims.append(w)
+                if opts.testDisplay == nil || opts.likeLive { w.sharingType = .none } // agents work from screenshots: they see the screen without it
+                w.contentView = DuskView(frame: NSRect(origin: .zero, size: s.frame.size))
+                w.setFrame(s.frame, display: false); dims.append(w)
             }
         }
-        for w in dims { w.alphaValue = a }
+        for w in dims { paint(w.contentView as! DuskView) }
+        if new { // comes in softly after a login in its middle, at once when only a display came or went
+            let back = Date().timeIntervalSince(duskSeen) < 2
+            for w in dims { w.alphaValue = back ? 1 : 0; w.orderFrontRegardless(); if !back { fade(w, to: 1, Motion.night) {} } }
+        }
+        duskSeen = Date()
     }
-    func tearDownDims() { dims.forEach { $0.orderOut(nil) }; dims = [] }
+    func tearDownDims() { dims.forEach { $0.orderOut(nil) }; dims = []; duskNow = nil }
 
     // shield
     func showShields() {
@@ -329,7 +352,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 w.backgroundColor = .black; w.isOpaque = true
                 w.level = kiosk ? NSWindow.Level(rawValue: Int(CGShieldingWindowLevel())) : .statusBar
                 w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-                w.contentView = PointerlessView(rootView: LockView(m: model, main: i == 0))
+                let lock = PointerlessView(rootView: LockView(m: model, main: i == 0)), base = NSView(frame: NSRect(origin: .zero, size: s.frame.size))
+                lock.frame = base.bounds; lock.autoresizingMask = [.width, .height]; base.addSubview(lock); w.contentView = base
+                if from < 1, let d = duskNow { // the last of the light lies on the black and goes out with the words coming
+                    let ember = DuskView(frame: lock.frame); ember.autoresizingMask = lock.autoresizingMask; w.contentView!.addSubview(ember)
+                    ember.show(d); ember.goOut(Motion.night)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Motion.night + 0.5) { ember.removeFromSuperview() }
+                }
                 w.alphaValue = from // it takes keys and clicks from the first moment, only the black comes slowly
                 w.setFrame(s.frame, display: true)
                 w.onKey = { [weak self] e in

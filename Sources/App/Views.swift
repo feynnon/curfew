@@ -12,6 +12,8 @@ func hostGrotesk(_ s: TextStyle) -> Font {
     return .system(size: s.size, weight: s.weight)
 }
 var stillForTest = false // stage only: --reduce-motion
+var contrastForTest = false // stage only: --more-contrast
+var moreContrast: Bool { contrastForTest || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
 var reduceMotion: Bool { stillForTest || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
 /// For VoiceOver, about things that appear without being asked for.

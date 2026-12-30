@@ -10,7 +10,7 @@ let agents work at night and want to be sent to bed themselves.
 - [ ] Logo: app icon, small sizes, menu-bar mark, extension icon
 - [x] Design polish of pill, menu, lock screen, Chrome notice
 - [x] Typing: someone holds the door shut
-- [ ] Design round: a soft, reddish dusk in the evening before the lock; the lock itself stays black
+- [x] Dusk: a soft, reddish light in the last five minutes before the lock; the lock itself stays black
 - [x] Design guide in `docs/design.md`
 
 ## 2. Ready for strangers

@@ -133,7 +133,7 @@ footer { padding-top: 144px; }
 <div class="page">
 <nav aria-label="Inhalt">
   <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="22"/><circle class="a" id="read" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="0 200" transform="rotate(-90 24 24)"/></svg>
-  <a href="#charakter">Charakter</a><a href="#farbe">Farbe</a><a href="#schrift">Schrift</a><a href="#zeiten">Zeiten</a><a href="#abstand">Abstand</a><a href="#ring">Der Ring</a><a href="#pille">Pille</a><a href="#menue">Menü</a><a href="#sperre">Sperrbildschirm</a><a href="#tippen">Tippen</a><a href="#bewegung">Bewegung</a><a href="#sprache">Sprache</a><a href="#chrome">Chrome</a><a href="#bauen">Bauen und prüfen</a>
+  <a href="#charakter">Charakter</a><a href="#farbe">Farbe</a><a href="#schrift">Schrift</a><a href="#zeiten">Zeiten</a><a href="#abstand">Abstand</a><a href="#ring">Der Ring</a><a href="#pille">Pille</a><a href="#menue">Menü</a><a href="#daemmerung">Dämmerung</a><a href="#sperre">Sperrbildschirm</a><a href="#tippen">Tippen</a><a href="#bewegung">Bewegung</a><a href="#sprache">Sprache</a><a href="#chrome">Chrome</a><a href="#bauen">Bauen und prüfen</a>
 </nav>
 <main>
 
@@ -149,7 +149,7 @@ footer { padding-top: 144px; }
 
 <section id="farbe">
   <h2>Schwarz ist das Material.</h2>
-  <p>Es gibt keinen zweiten Grund und keinen Farbton. Ob etwas frei oder gesperrt ist, sagen Worte und der Ring.</p>
+  <p>Es gibt keinen zweiten Grund und keinen Farbton, mit einer Ausnahme: dem Licht in den letzten fünf Minuten vor der Sperre. Ob etwas frei oder gesperrt ist, sagen Worte und der Ring.</p>
   <div class="scroll"><table>{{COLOURS}}</table></div>
   <p class="cap" style="margin-top:12px">Kontrast auf Schwarz: normal, und mit „Kontrast erhöhen“ in macOS oder Chrome. Alles, was man lesen soll, hat mindestens 4,5&nbsp;:&nbsp;1.</p>
   <div class="pair">
@@ -228,6 +228,15 @@ footer { padding-top: 144px; }
   </div>
 </section>
 
+<section id="daemmerung">
+  <h2>Erst wird es Abend, dann Nacht.</h2>
+  <p>Fünf Minuten vor der Sperre beginnt es unten am Rand rot zu glimmen, und von oben kommt die Nacht. In der letzten Minute sinkt sie bis zum Horizont. Der rote Streifen geht als Letztes aus, schon auf dem Schwarz der Sperre.</p>
+  <div class="stage bare wide"><img src="{{IMG dusk-1}}" style="aspect-ratio:16/10" width="1920" height="1200" alt="Eine Minute vor der Sperre: Der untere Rand des Bildschirms glimmt rot, ein Dokument in der Mitte ist gut zu lesen"></div>
+  <div class="stage bare wide" style="margin-top:24px"><img src="{{IMG dusk-20s}}" style="aspect-ratio:16/10" width="1920" height="1200" alt="Zwanzig Sekunden vor der Sperre: oben fast Nacht, unten ein roter Streifen"></div>
+  <p style="margin-top:32px">Es beginnt bei nichts und springt nie. Bis zur letzten Minute bleibt lesbar, woran jemand arbeitet, und jeder Klick geht hindurch. Auf Bildschirmfotos ist das Licht nicht zu sehen, damit Agents nicht im Dunkeln arbeiten.</p>
+  <p>Farbe gibt es nur hier: nicht in der geschlossenen Sperre, der Pille, dem Menü, in Text oder in Chrome. Mit „Kontrast erhöhen“ bleibt auch hier alles ohne Farbe, und nur die letzte Minute wird dunkler. Mit „Bewegung reduzieren“ bleibt das Licht an seinem Platz.</p>
+</section>
+
 <section id="sperre">
   <h2>Der Sperrbildschirm ist das Gesicht der App.</h2>
   <p>Drei Zeilen im Ring, unten in einem Satz der Weg nach draußen. Keine Uhr, kein Knopf, kein Mauszeiger.</p>
@@ -259,7 +268,7 @@ footer { padding-top: 144px; }
   <div class="moves">
     <figure><div class="stage"><div class="pill act arrive">{{RING 22 40 2.5}}<span><span class="body" style="display:block">Nachtruhe in 10 min</span><span class="cap">Zeit, langsam abzuschließen</span></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Pille kommt an: 400 ms, 8 von oben.</span></figcaption></figure>
     <figure><div class="stage"><div class="typing act shake miss" style="font-size:56px"><span>mus<i>chel</i></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Falsche Taste: 300 ms, 8 zu jeder Seite.</span></figcaption></figure>
-    <figure><div class="stage bare" style="background:linear-gradient(160deg,#37474f,#1c1410)"><div class="act night" style="align-self:stretch;flex:1;display:grid;place-content:center;background:#000;min-height:200px"><span class="time">Gute Nacht.</span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Sperre schließt: 1,5 s, von abgedunkelt zu Schwarz und nie zwischendurch heller.</span></figcaption></figure>
+    <figure><div class="stage bare" style="background:linear-gradient(160deg,#37474f,#1c1410)"><div class="act night" style="align-self:stretch;flex:1;display:grid;place-content:center;background:#000;min-height:200px"><span class="time">Gute Nacht.</span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Sperre schließt: 1,5 s, von der Dämmerung zu Schwarz und nie zwischendurch heller.</span></figcaption></figure>
   </div>
 </section>
 

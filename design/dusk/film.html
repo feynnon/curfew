@@ -12,7 +12,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/24px 'Host
 main{max-width:1720px;margin:0 auto;padding:48px 24px 0}
 h1{font-weight:300;font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
 .lead{max-width:62ch;margin:0;color:var(--muted);font-size:18px;line-height:28px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px;margin-top:48px}
+.grid{display:grid;grid-template-columns:minmax(0,1180px);margin-top:48px}
 figure{margin:0;min-width:0}
 figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-bottom:12px}
 h2{font-weight:400;font-size:22px;line-height:28px;margin:0}
@@ -50,13 +50,13 @@ th{color:var(--muted)}
 <body>
 <main>
 <h1>Abenddämmerung vor der Sperre</h1>
-<p class="lead">Vier Wege, wie es am Bildschirm Abend wird, bevor er schwarz ist. Hier läuft die halbe Stunde in 30 Sekunden, die letzte Minute etwas langsamer. Ein Klick auf ein Bild macht es groß.</p>
+<p class="lead">Die letzten fünf Minuten vor der Sperre in 30 Sekunden. Bis dahin sieht der Bildschirm aus wie immer. Ein Klick auf das Bild macht es groß.</p>
 <div class="grid" id="grid"></div>
 <section>
 <h2>Was darunter lesbar bleibt</h2>
-<p>Schwächster Kontrast in den oberen zwei Dritteln des Bildschirms, eine Minute vor der Sperre und ohne Warm. Ab 4,5 liest sich Text gut.</p>
+<p>Schwächster Kontrast in den oberen zwei Dritteln des Bildschirms, ohne Warm. Ab 4,5 liest sich Text gut.</p>
 <div class="scroll"><table>
-<tr><th>Entwurf</th><th>schwarzer Text auf Weiß</th><th>grauer Text im Terminal</th><th>Farben der Arbeit</th></tr>
+<tr><th>Moment</th><th>schwarzer Text auf Weiß</th><th>grauer Text im Terminal</th><th>Farben der Arbeit</th></tr>
 TABLE
 </table></div>
 </section>
@@ -73,10 +73,7 @@ TABLE
 <script>SCENE</script>
 <script>
 const V = [
-  ['horizont', '1 · Horizont', 'Unten am Rand glimmt es rot, von oben kommt die Nacht. In der letzten Minute sinkt sie bis zum Horizont, zuletzt geht der rote Streifen aus.', 'Man merkt nicht, wann es anfängt. Die Mitte bleibt bis zur letzten Minute klar, nur das Dock bekommt Farbe ab.', true],
-  ['pille', '2 · Nur die Pille', 'Die Pille ist die Sonne: erst Ziegelrot, dann Weinrot, dann schwarz. Der Bildschirm bleibt unberührt und wird erst in der letzten Minute dunkel, wie heute.', 'Die leiseste. Ist die Pille weggeklickt, sieht man vom Abend nichts.'],
-  ['rotlicht', '3 · Rotes Licht', 'Ab zehn Minuten vorher legt sich ein gleichmäßiges Rot über alles und wird langsam dunkler.', 'Die röteste. Dafür stimmen zehn Minuten lang keine Farben mehr.'],
-  ['finsternis', '4 · Finsternis', 'In der Pille wird eine kleine Sonne verdeckt. In der letzten Minute zieht sich das Licht zu einem Kreis zusammen, und aus seinem Rand wird der Ring der Sperre.', 'Das stärkste Bild, aber eher eindrucksvoll als müde. Was am Rand liegt, ist schon 20 Sekunden vor der Sperre dunkel.'],
+  ['horizont', 'Horizont', 'Unten am Rand beginnt es rot zu glimmen, von oben kommt die Nacht. In der letzten Minute sinkt sie bis zum Horizont, zuletzt geht der rote Streifen aus.', 'Die Mitte bleibt bis zur letzten Minute klar.'],
 ]
 const el = id => document.getElementById(id), grid = el('grid'), stages = []
 for (const [v, name, what, trade, pick] of V) {
@@ -88,9 +85,9 @@ for (const [v, name, what, trade, pick] of V) {
   stages.push(s)
 }
 const opt = { warm: false, dark: false }
-let only = null, t = 21, playing = false, last = 0
-// 12 s for the first 25 minutes, 6 s down to one minute, 9 s for the last one, then real time
-const left = t => t < 12 ? 1800 - t / 12 * 1500 : t < 18 ? 300 - (t - 12) / 6 * 240 : t < 27 ? 60 - (t - 18) / 9 * 60 : 27 - t
+let only = null, t = 19, playing = false, last = 0
+// 1 s before it begins, 14 s down to one minute, 12 s for the last one, then real time
+const left = t => t < 1 ? 310 - t * 10 : t < 15 ? 300 - (t - 1) / 14 * 240 : t < 27 ? 60 - (t - 15) / 12 * 60 : 27 - t
 const words = L => L > 300 ? `noch ${Math.ceil(L / 60)} Minuten` : L > 60 ? `noch ${Math.floor(L / 60)} min ${Math.floor(L % 60)} s` : L > 0 ? `noch ${Math.ceil(L)} s` : 'gesperrt'
 function draw() {
   const L = left(t)
@@ -115,7 +112,7 @@ let started = false
 el('play').onclick = () => { if (playing) return stop(); if (!started || t >= 30) t = 0; started = true; playing = true; last = performance.now(); el('play').textContent = 'Anhalten'; requestAnimationFrame(step) }
 el('seek').oninput = e => { started = true; t = +e.target.value; stop(); draw() }
 for (const k of ['warm', 'dark']) el(k).onclick = () => { opt[k] = !opt[k]; el(k).setAttribute('aria-pressed', opt[k]); draw() }
-for (const [at, name] of [[0, '30 min'], [12, '5 min'], [18, '1 min'], [27, 'schwarz'], [30, '']]) { if (!name) continue; const b = document.createElement('button'); b.textContent = name; b.style.left = at / 30 * 100 + '%'; b.onclick = () => { started = true; t = at + (at === 27 ? .4 : .01); stop(); draw() }; el('marks').append(b) }
+for (const [at, name] of [[1, '5 min'], [8, '3 min'], [15, '1 min'], [27, 'schwarz'], [30, '']]) { if (!name) continue; const b = document.createElement('button'); b.textContent = name; b.style.left = at / 30 * 100 + '%'; b.onclick = () => { started = true; t = at + (at === 27 ? .4 : .01); stop(); draw() }; el('marks').append(b) }
 el('marks').lastChild.style.transform = 'translateX(-50%)'
 addEventListener('keydown', e => { if (e.key === 'Escape') big(null) })
 addEventListener('resize', fit); new ResizeObserver(fit).observe(grid)

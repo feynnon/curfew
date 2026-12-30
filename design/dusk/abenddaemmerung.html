@@ -12,7 +12,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/24px 'Host
 main{max-width:1720px;margin:0 auto;padding:48px 24px 0}
 h1{font-weight:300;font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
 .lead{max-width:62ch;margin:0;color:var(--muted);font-size:18px;line-height:28px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px;margin-top:48px}
+.grid{display:grid;grid-template-columns:minmax(0,1180px);margin-top:48px}
 figure{margin:0;min-width:0}
 figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-bottom:12px}
 h2{font-weight:400;font-size:22px;line-height:28px;margin:0}
@@ -50,17 +50,16 @@ th{color:var(--muted)}
 <body>
 <main>
 <h1>Abenddämmerung vor der Sperre</h1>
-<p class="lead">Vier Wege, wie es am Bildschirm Abend wird, bevor er schwarz ist. Hier läuft die halbe Stunde in 30 Sekunden, die letzte Minute etwas langsamer. Ein Klick auf ein Bild macht es groß.</p>
+<p class="lead">Die letzten fünf Minuten vor der Sperre in 30 Sekunden. Bis dahin sieht der Bildschirm aus wie immer. Ein Klick auf das Bild macht es groß.</p>
 <div class="grid" id="grid"></div>
 <section>
 <h2>Was darunter lesbar bleibt</h2>
-<p>Schwächster Kontrast in den oberen zwei Dritteln des Bildschirms, eine Minute vor der Sperre und ohne Warm. Ab 4,5 liest sich Text gut.</p>
+<p>Schwächster Kontrast in den oberen zwei Dritteln des Bildschirms, ohne Warm. Ab 4,5 liest sich Text gut.</p>
 <div class="scroll"><table>
-<tr><th>Entwurf</th><th>schwarzer Text auf Weiß</th><th>grauer Text im Terminal</th><th>Farben der Arbeit</th></tr>
-<tr><td>1 · Horizont</td><td>12,1</td><td>4,8</td><td>stimmen, außer ganz unten</td></tr>
-<tr><td>2 · Nur die Pille</td><td>16,8 (wie jetzt)</td><td>6,3 (wie jetzt)</td><td>stimmen</td></tr>
-<tr><td>3 · Rotes Licht</td><td>7,9</td><td>3,6</td><td>stimmen zehn Minuten lang nicht</td></tr>
-<tr><td>4 · Finsternis</td><td>16,8 (wie jetzt)</td><td>6,3 (wie jetzt)</td><td>stimmen</td></tr>
+<tr><th>Moment</th><th>schwarzer Text auf Weiß</th><th>grauer Text im Terminal</th><th>Farben der Arbeit</th></tr>
+<tr><td>bis 5 min vorher</td><td>16,8</td><td>6,3</td><td>wie immer</td></tr>
+<tr><td>1 min vorher</td><td>12,1</td><td>4,8</td><td>stimmen, außer ganz unten</td></tr>
+<tr><td>30 s vorher</td><td>4,1</td><td>2,1</td><td>es wird dunkel</td></tr>
 </table></div>
 </section>
 <section>
@@ -73,11 +72,12 @@ th{color:var(--muted)}
 <div class="time"><div id="now" aria-live="off"></div><input id="seek" type="range" min="0" max="30" step="0.01" aria-label="Zeitpunkt"><div class="marks" id="marks"></div></div>
 <div class="opts"><button id="warm" aria-pressed="false">Warm</button><button id="dark" aria-pressed="false">Dunkle Fenster</button></div>
 </div>
-<script>// The half hour before the lock, four ways. One function of the seconds left, used by the
+<script>// The time before the lock, four ways. The owner picked the horizon, from five minutes before (2026-12-30);
+// it is built in Sources/Core/Dusk.swift with the same numbers. One function of the seconds left, used by the
 // film (film.html), the boards (boards.mjs) and the contrast check (check.mjs).
 // L > 0: seconds until the lock. L <= 0: seconds since the lock, negative.
 (function (root) {
-  const W = 1440, H = 900, WARN = 1800, DIM = 60, NIGHT = 1.5, RING = 450, RY = 432
+  const W = 1440, H = 900, WARN = 1800, DUSK5 = 300, DIM = 60, NIGHT = 1.5, RING = 450, RY = 432
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
   const mix = (a, b, t) => a + (b - a) * clamp(t)
   const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t) }
@@ -98,12 +98,13 @@ th{color:var(--muted)}
   const light = {
     // 1. Horizon: red light along the bottom edge, night comes down from the top.
     horizont(L) {
-      const p = clamp((WARN - L) / (WARN - DIM)), q = L < DIM ? smooth(1 - L / DIM) : 0
-      const c = mixc(mixc(GLOW, RED, p * 0.6), RED, q)
-      const a = mix(mix(0.14, 0.46, p), 0.9, out(q)), h = mix(mix(14, 50, p), 46, q) + 60 * q * (1 - q)
+      if (L >= DUSK5) return []
+      const p = clamp((DUSK5 - L) / (DUSK5 - DIM)), q = L < DIM ? smooth(1 - L / DIM) : 0
+      const c = mixc(GLOW, RED, mix(p * 0.6, 1, q))
+      const a = mix(mix(0, 0.46, p), 0.9, out(q)), h = mix(mix(14, 50, p), 46, q) + 60 * q * (1 - q)
       const na = mix(p * 0.16, 0.97, q), foot = mix(mix(20, 60, p), 108, q), nc = mixc(mixc(BLACK, WINE, q * 5), BLACK, q ** 4)
       const top = [0, .2, .4, .6, .8, 1].map(t => `${rgba(nc, na * (1 - smooth(t) * mix(1, 0.4, q)))} ${(t * foot).toFixed(1)}%`).join(',')
-      return [`linear-gradient(180deg,${top})`, glow(c, a, mix(95, 130, q), h)]
+      return [`linear-gradient(180deg,${top})`, glow(c, a, mix(mix(95, 110, p), 130, q), h)]
     },
     // 2. Only the pill: the screen stays as it is; in the last minute it gets dark as today, a little warm.
     pille(L) { const q = L < DIM ? 1 - L / DIM : 0; return [`linear-gradient(${rgba(WINE, 0.68 * q)},${rgba(WINE, 0.68 * q)})`] },
@@ -210,10 +211,7 @@ th{color:var(--muted)}
 </script>
 <script>
 const V = [
-  ['horizont', '1 · Horizont', 'Unten am Rand glimmt es rot, von oben kommt die Nacht. In der letzten Minute sinkt sie bis zum Horizont, zuletzt geht der rote Streifen aus.', 'Man merkt nicht, wann es anfängt. Die Mitte bleibt bis zur letzten Minute klar, nur das Dock bekommt Farbe ab.', true],
-  ['pille', '2 · Nur die Pille', 'Die Pille ist die Sonne: erst Ziegelrot, dann Weinrot, dann schwarz. Der Bildschirm bleibt unberührt und wird erst in der letzten Minute dunkel, wie heute.', 'Die leiseste. Ist die Pille weggeklickt, sieht man vom Abend nichts.'],
-  ['rotlicht', '3 · Rotes Licht', 'Ab zehn Minuten vorher legt sich ein gleichmäßiges Rot über alles und wird langsam dunkler.', 'Die röteste. Dafür stimmen zehn Minuten lang keine Farben mehr.'],
-  ['finsternis', '4 · Finsternis', 'In der Pille wird eine kleine Sonne verdeckt. In der letzten Minute zieht sich das Licht zu einem Kreis zusammen, und aus seinem Rand wird der Ring der Sperre.', 'Das stärkste Bild, aber eher eindrucksvoll als müde. Was am Rand liegt, ist schon 20 Sekunden vor der Sperre dunkel.'],
+  ['horizont', 'Horizont', 'Unten am Rand beginnt es rot zu glimmen, von oben kommt die Nacht. In der letzten Minute sinkt sie bis zum Horizont, zuletzt geht der rote Streifen aus.', 'Die Mitte bleibt bis zur letzten Minute klar.'],
 ]
 const el = id => document.getElementById(id), grid = el('grid'), stages = []
 for (const [v, name, what, trade, pick] of V) {
@@ -225,9 +223,9 @@ for (const [v, name, what, trade, pick] of V) {
   stages.push(s)
 }
 const opt = { warm: false, dark: false }
-let only = null, t = 21, playing = false, last = 0
-// 12 s for the first 25 minutes, 6 s down to one minute, 9 s for the last one, then real time
-const left = t => t < 12 ? 1800 - t / 12 * 1500 : t < 18 ? 300 - (t - 12) / 6 * 240 : t < 27 ? 60 - (t - 18) / 9 * 60 : 27 - t
+let only = null, t = 19, playing = false, last = 0
+// 1 s before it begins, 14 s down to one minute, 12 s for the last one, then real time
+const left = t => t < 1 ? 310 - t * 10 : t < 15 ? 300 - (t - 1) / 14 * 240 : t < 27 ? 60 - (t - 15) / 12 * 60 : 27 - t
 const words = L => L > 300 ? `noch ${Math.ceil(L / 60)} Minuten` : L > 60 ? `noch ${Math.floor(L / 60)} min ${Math.floor(L % 60)} s` : L > 0 ? `noch ${Math.ceil(L)} s` : 'gesperrt'
 function draw() {
   const L = left(t)
@@ -252,7 +250,7 @@ let started = false
 el('play').onclick = () => { if (playing) return stop(); if (!started || t >= 30) t = 0; started = true; playing = true; last = performance.now(); el('play').textContent = 'Anhalten'; requestAnimationFrame(step) }
 el('seek').oninput = e => { started = true; t = +e.target.value; stop(); draw() }
 for (const k of ['warm', 'dark']) el(k).onclick = () => { opt[k] = !opt[k]; el(k).setAttribute('aria-pressed', opt[k]); draw() }
-for (const [at, name] of [[0, '30 min'], [12, '5 min'], [18, '1 min'], [27, 'schwarz'], [30, '']]) { if (!name) continue; const b = document.createElement('button'); b.textContent = name; b.style.left = at / 30 * 100 + '%'; b.onclick = () => { started = true; t = at + (at === 27 ? .4 : .01); stop(); draw() }; el('marks').append(b) }
+for (const [at, name] of [[1, '5 min'], [8, '3 min'], [15, '1 min'], [27, 'schwarz'], [30, '']]) { if (!name) continue; const b = document.createElement('button'); b.textContent = name; b.style.left = at / 30 * 100 + '%'; b.onclick = () => { started = true; t = at + (at === 27 ? .4 : .01); stop(); draw() }; el('marks').append(b) }
 el('marks').lastChild.style.transform = 'translateX(-50%)'
 addEventListener('keydown', e => { if (e.key === 'Escape') big(null) })
 addEventListener('resize', fit); new ResizeObserver(fit).observe(grid)

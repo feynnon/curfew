@@ -42,7 +42,13 @@ STATES = {
         {"field": "youtubeMinutes", "value": "90", "effectiveAt": iso("14:01:00", NEXT)}]}),
     "menu-off": dict(now="14:03:00", cfg={"enabled": False}, args=["--show-menu"]),
     "menu-screen-free": dict(now="23:50:00", cfg={"screenEnd": "23:30"}, args=["--show-menu"]),
-    "dim": dict(now="21:44:36", full=True),
+    # the light alone, see-through, and next to it the pill of the same moment (…-pill.png);
+    # design/dusk/pictures.mjs lays both over a made-up desktop
+    "dusk-3": dict(now="21:41:50"),
+    "dusk-1": dict(now="21:43:50"),
+    "dusk-20s": dict(now="21:44:36"),
+    "dusk-still": dict(now="21:44:36", args=["--reduce-motion"]),
+    "dusk-contrast": dict(now="21:44:36", args=["--more-contrast"]),
     "lock": dict(now="22:10:00"),
     "lock-0300": dict(now="03:00:00", day=NEXT),
     "lock-screen-free": dict(now="22:10:00", cfg={"screenEnd": "23:30"}),
@@ -116,6 +122,9 @@ def shoot(name, s, out):
             if not mine: sys.exit(f"{name}: no window. Is the hidden display still there? backstage up")
             w = max(mine, key=lambda w: w[2] * w[3])
             subprocess.run(["screencapture", "-x", "-o", "-l", str(int(w[0])), str(f)], check=True)
+            if name.startswith("dusk"):
+                pill = next(w for w in mine if w[3] < 120)
+                subprocess.run(["screencapture", "-x", "-o", "-l", str(int(pill[0])), str(out / f"{name}-pill.png")], check=True)
         print(f)
     finally:
         if pid: os.kill(pid, 15)
