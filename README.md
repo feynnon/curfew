@@ -53,7 +53,7 @@ Until 2026-12-29 the app was called curfew. `scripts/install.sh` moves such an i
 
 Extension: `cd extension && npm install && npm test` (headless; `test/momban.mjs` uses `build/momban` as the native host). Commits on `main` copy `extension/src` to `extension/build`, the folder Chrome loads unpacked; it reloads itself within seconds.
 
-Stage test: `open -n -g -a build/Momban.app --args --test-display <id> --fake-now <ISO> --data-dir <dir>` puts every window on a backstage display, without kiosk options; `<dir>/test-keys` types into the lock screen.
+Stage test: `open -n -g -a build/Momban.app --args --test-display <id> --fake-now <ISO> --data-dir <dir>` puts every window on a backstage display, without kiosk options; `<dir>/test-keys` types into the lock screen. Windows on the stage never take the keyboard, so you can keep typing while a test runs.
 
 ## Limits
 

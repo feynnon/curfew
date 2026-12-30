@@ -127,8 +127,11 @@ func Core_phase(_ c: Config, _ s: State, _ n: Date) -> Phase { phase(c, s, now: 
 /// A non-activating panel takes the keyboard even when macOS refuses to activate a background app.
 final class KeyWindow: NSPanel {
     var onKey: ((NSEvent) -> Bool)?  // true = done with it
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
+    /// Off on the stage. macOS hands the keyboard to such a panel by itself, while the user's app still counts as in front:
+    /// on 30 Dec 2026 the test lock swallowed the user's typing for 5 seconds per picture.
+    static var takesKeys = true
+    override var canBecomeKey: Bool { Self.takesKeys }
+    override var canBecomeMain: Bool { Self.takesKeys }
     override func keyDown(with e: NSEvent) { if onKey?(e) != true { super.keyDown(with: e) } }
     override func performKeyEquivalent(with e: NSEvent) -> Bool { true } // swallow ⌘-shortcuts (no paste, no quit)
 }
@@ -157,6 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        KeyWindow.takesKeys = opts.testDisplay == nil
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         status.button?.image = menuBarMark()
         status.button?.imagePosition = .imageLeading; status.button?.setAccessibilityLabel("Momban")
