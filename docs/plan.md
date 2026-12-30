@@ -11,6 +11,7 @@ let agents work at night and want to be sent to bed themselves.
 - [x] Design polish of pill, menu, lock screen, Chrome notice
 - [x] Typing: someone holds the door shut
 - [x] Dusk: a soft, reddish light in the last five minutes before the lock; the lock itself stays black
+- [x] One look for icon and app: the ring's line in the sun's colours, a notice shaped like macOS's
 - [x] Design guide in `docs/design.md`
 
 ## 2. Ready for strangers

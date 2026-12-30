@@ -90,7 +90,7 @@ struct DoorScene: View {
             into.stroke(circle, with: .color(Ink.ink), lineWidth: Measure.strokeFigure * scale)
             if night > 0 {
                 let arc = Path { $0.addArc(center: c, radius: r, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * min(1, night)), clockwise: false) }
-                from.stroke(arc, with: .color(Ink.ink), style: StrokeStyle(lineWidth: Measure.strokeArc, lineCap: .round))
+                from.stroke(arc, with: .linearGradient(Gradient(colors: [Ink.sunHigh, Ink.sunLow]), startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)), style: StrokeStyle(lineWidth: Measure.strokeArc, lineCap: .round))
             }
         }
     }
@@ -107,7 +107,7 @@ struct DoorScene: View {
             g.stroke(Path { $0.move(to: a); $0.addLine(to: b) }, with: .color(c), style: StrokeStyle(lineWidth: w, lineCap: .round))
         }
         line(CGPoint(x: 0, y: 0), CGPoint(x: Measure.doorFloor, y: 0), Ink.track, Measure.strokeTrack)
-        if s.p > 0 { line(CGPoint(x: 0, y: 0), CGPoint(x: lit, y: 0), Ink.ink, Measure.strokeArc) }
+        if s.p > 0 { line(CGPoint(x: 0, y: 0), CGPoint(x: lit, y: 0), Ink.sunLow, Measure.strokeArc) }
 
         // One moment on nothing, then down.
         let fall = min(1, max(0, (s.end - 0.22) / 0.6))
@@ -115,8 +115,8 @@ struct DoorScene: View {
         var body = g; body.opacity = g.opacity * min(1, max(0, 1.6 - 1.6 * fall))
         body.drawLayer { b.draw(in: $0, at: at, feet: lag + 14 * s.back - 5 * s.kick, headless: headless) }
 
-        line(CGPoint(x: x, y: -2), CGPoint(x: x, y: -Measure.doorHeight), Ink.ink, Measure.strokeArc)
-        line(CGPoint(x: x - 11, y: -82), CGPoint(x: x - 3, y: -82), Ink.ink, Measure.strokeArc) // the handle
+        line(CGPoint(x: x, y: -2), CGPoint(x: x, y: -Measure.doorHeight), Ink.sunHigh, Measure.strokeArc)
+        line(CGPoint(x: x - 11, y: -82), CGPoint(x: x - 3, y: -82), Ink.sunHigh, Measure.strokeArc) // the handle
         return CGPoint(x: at.x + b.head.x, y: at.y - b.head.y)
     }
 }

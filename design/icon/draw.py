@@ -11,8 +11,8 @@ import math, pathlib, subprocess, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SKY = ('#221640', '#5b2a73', '#c4476f', '#f0805a')
-SUN = ('#ffd97f', '#ff8f45')
+SKY = ('#ffb469', '#f2603f', '#8c2b63')
+SUN = ('#fff3d9', '#ffd08a')
 TILE = 412  # half the tile: 100 free of 1024 on each side, as macOS wants it
 
 

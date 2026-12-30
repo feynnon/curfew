@@ -6,7 +6,8 @@ How it came about: [design-history.md](design-history.md).
 
 ## Character
 
-Momban ends the day. Its look is called Eclipse: black, one thin ring, few words.
+Momban ends the day. Its look is called Eclipse: black, one thin ring in the colours of the
+low sun, few words.
 
 1. **It gets out of the way.** A good screen at night is one you don't want to look at.
    If something can be left out, leave it out.
@@ -28,22 +29,26 @@ Use the names, never a value.
 | Token | For | On black |
 |---|---|---|
 | `ground` | every surface; there is no second one | |
-| `ink` | what matters now: headline, typed letters, the arc, the one filled button | 18:1 |
+| `ink` | what matters now: headline, typed letters, the one filled button | 18:1 |
 | `ink-muted` | everything else there is to read, in any size | 6:1 |
 | `ink-dim` | not for reading: the word already typed, a disabled button | 3:1 |
+| `sun-high`, `sun-low` | the ring's line and what it turns into, nothing else | 15:1, 9:1 |
 | `line`, `hairline`, `track`, `press` | borders, outlines, the empty ring, under the pointer | |
 
 - Text has 4.5:1 or more. `scripts/tokens.py --check` measures every pair and is part of
   the merge gate; add a pair when a colour gets a new ground.
-- There is no hue, with two exceptions: the app's icon (see Icon) and the dusk, the light
-  over the screen in the last five minutes before the lock (see Dusk). `dusk-glow`, `dusk-red` and `dusk-wine` exist only
-  there: never in the closed lock, the pill, the menu, text or Chrome.
-- States are told in words and by the ring, never by a colour.
+- One line has a colour: the ring's, gold at the top and amber at the foot, like a low sun.
+  Everything around it stays black, white and grey: text, buttons, borders, the person at the door.
+- The only other hues are the app's icon (see Icon) and the dusk, the light over the screen in the
+  last five minutes before the lock (see Dusk). `dusk-glow`, `dusk-red` and `dusk-wine` exist
+  only there: never in the closed lock, the notice, the menu, text or Chrome.
+- States are told in words and by how full the ring is, never by a colour: it is gold and
+  amber whatever happens.
 - macOS "Increase contrast" and `prefers-contrast` in Chrome switch to the second theme.
 
 ✓ a hint in `ink-muted`
-✗ a hint in `ink-dim`, "because it's unimportant"; green for free, red for locked; a pill in
-the dusk's red
+✗ a hint in `ink-dim`, "because it's unimportant"; green for free, red for locked; an amber
+button; a ring that turns red at the end
 
 ## Type
 
@@ -68,40 +73,49 @@ One `display` per screen. JetBrains Mono belongs to the terminal.
 
 ## Space
 
-Steps of 4: 4, 8, 12, 16, 24, 32, 48, 64. A screen breathes, a control is tight. Corners
-are round (pill, buttons) or 22 (the menu); the lock screen has none. Hierarchy comes
+Steps of 4: 4, 8, 12, 16, 24, 32, 48, 64. A screen breathes, a control is tight.
+Hierarchy comes
 from size and grey, not from boxes: no cards, glass, gradients or shadows. The dusk is made
-of two gradients, and nothing else is.
+of two gradients, the ring's line of one, and nothing else is.
+
+Corners grow with the thing: 8 for a button or a field, 16 for the notice, 22 for the menu; the
+lock screen has none. Only the ring is round, so it stays the one round thing on a screen.
+
+✗ a button or a notice shaped like a capsule
 
 Text gives everything its size. A third longer or shorter must not break anything:
-the pill grows, the menu's buttons go below each other, the lock's headline shrinks to
+the notice grows, the menu's buttons go below each other, the lock's headline shrinks to
 stay inside its ring.
 
 ## The ring
 
 The one motif. It always answers "how much of it is over?" and fills clockwise from the
-top. Nothing is decoration, and nothing else is round without being a button. Only while
+top. Nothing is decoration, and nothing else is round. Only while
 someone types does its line become something else: a floor, a door and a person (see Typing).
 
 | Where | What fills it | Size |
 |---|---|---|
-| pill | the time until the lock | 22 |
+| notice | the time until the lock | 32 |
 | lock screen, notice in Chrome | the night | 460, at most half the screen's height |
 | popup in Chrome | the day's budget for the feed | 232 |
 | menu | **a dial instead:** 24 hours, midnight on top, the night as an arc, a dot for now | 232 |
 
-Track 1.5, arc 3 (2.5 in the pill), round ends. One ring per screen.
+Track 1.5, arc 3, round ends. One ring per screen. The colour belongs to the place, not to the
+progress: `sun-high` at the top, `sun-low` at the foot, so a short arc is gold and a long one
+reaches into amber. Laid flat (the floor while typing, the meter on LinkedIn) the line is `sun-low`.
 
 ✓ a dot for now on the dial
 ✗ a dot on a ring that shows progress; two rings in each other; a spinning ring
 
-## Pill
+## Notice
 
-Top right, above everything, never in the way: it takes no focus, its × hides it until
+`pill` in the code, from the time when it was one. Built like a notification of macOS, 64 high with
+corners of 16: the ring where the icon would be, two lines, what can be done. Top right, above
+everything, never in the way: it takes no focus, its × hides it until
 the next reminder (10, 5 and 1 minute left). Two lines: what happens and when, then one
 short remark. At most one button ("+5 Minuten", only when it works).
 
-If the lock waits because someone has just logged in, the pill says so: "Gesperrt wird
+If the lock waits because someone has just logged in, the notice says so: "Gesperrt wird
 in 1 min 35 s". It never stands at zero.
 
 ## Menu
@@ -157,7 +171,7 @@ Return from habit does nothing. A wrong key: the word goes grey and shakes once.
 red, nothing is lost. It is meant to be long, not hard: words are short, familiar and lower case.
 
 **The door.** With the first letter the ring shrinks into the head of a person who holds a
-door shut from the other side. The floor is the ring's line laid flat: `track`, and `ink` as
+door shut from the other side. The floor is the ring's line laid flat: `track`, and lit as
 far as the words have got, 640 wide. The door stands where the light ends.
 
 | Words typed | The person |
@@ -171,9 +185,10 @@ far as the words have got, 640 wide. The door stands where the light ends.
 A letter nudges the door, a word moves it and the person takes a step, a wrong key lets them
 push it back a little; what is typed stays typed. The rules for the picture:
 
-- Only here. The resting lock screen, pill, menu and Chrome have no figures.
+- Only here. The resting lock screen, notice, menu and Chrome have no figures.
 - It always shows how far you are, and it says nothing: no face, no text, no sound.
-- Same line as the ring, same two colours, outlined (`stroke-figure`).
+- The floor and the door are the ring's line and have its colours: `sun-low` and `sun-high`. The
+  person is outlined in `ink` (`stroke-figure`).
 - It moves only after a key and then stands still. The lock is up for hours.
 - VoiceOver doesn't mention it; it reads the word and the count.
 
@@ -185,8 +200,8 @@ Things fade; only the ring, a wrong word and the person at the door move. Times 
 
 | | |
 |---|---|
-| pill arrives, the ring becomes the head when typing starts | 400 ms |
-| pill leaves, texts come and go | 200 ms |
+| the notice arrives, the ring becomes the head when typing starts | 400 ms |
+| the notice leaves, texts come and go | 200 ms |
 | wrong key | 300 ms, 8 to each side |
 | the door after a key | 360 ms, slowing down |
 | the fall after the last word | 900 ms; the lock doesn't wait for it |
@@ -215,7 +230,7 @@ three drawings, all made by [`design/icon/draw.py`](../design/icon/draw.py):
 The menu bar's mark never changes; the time beside it does. Rules for use:
 [`design/icon/README.md`](../design/icon/README.md).
 
-✗ a badge, a state or a movement in the mark; the icon inside pill, menu or lock screen
+✗ a badge, a state or a movement in the mark; the icon inside notice, menu or lock screen
 
 ## Voice
 
@@ -238,11 +253,11 @@ A button is named for what it does.
 
 ## Accessibility
 
-- VoiceOver reads the pill, the dial and the word to type as one sentence each, with
+- VoiceOver reads the notice, the dial and the word to type as one sentence each, with
   durations spoken in full ("28 Minuten"). New states are announced.
-- The lock needs only the keyboard, the menu and the pill take Tab when keyboard navigation
+- The lock needs only the keyboard, the menu and the notice take Tab when keyboard navigation
   is on in macOS. Focus is macOS's own ring in the app, a 2-point `ink` ring in Chrome.
-- Buttons are 36 high, 28 in the pill.
+- Buttons are 36 high, 28 in the notice.
 
 ## Chrome
 
@@ -255,7 +270,7 @@ colours, except for a line that has to disappear in YouTube's own.
 - The font comes out of the extension's own script (`src/font.js`), not as a file of the
   extension: a page could find such a file and tell that Momban is installed.
 
-✓ a black pill next to the YouTube logo
+✓ a small black label next to the YouTube logo
 ✗ a card with LinkedIn's blue
 
 ## Trying something out
@@ -264,6 +279,7 @@ colours, except for a line that has to disappear in YouTube's own.
 scripts/tokens.py                  # after a change to tokens.json
 scripts/tokens.py --check          # contrast, stray colours, is Tokens.swift current
 scripts/screens.py OUT             # every state of the real app, on a hidden display
+cd extension && node scripts/guide-shots.mjs OUT   # the Chrome half, on its test pages
 python3 docs/guide/build.py        # the guide with pictures
 ```
 

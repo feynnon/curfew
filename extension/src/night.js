@@ -28,6 +28,12 @@
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 460 460");
     svg.setAttribute("aria-hidden", "true");
+    // Gold at the top, amber at the foot; the picture lies on its side (night.css), so right is up. Colours: night.css.
+    const sun = document.createElementNS(NS, "linearGradient");
+    for (const [k, v] of Object.entries({ id: "cfw-sun", x1: 1, x2: 0 })) sun.setAttribute(k, v);
+    sun.append(document.createElementNS(NS, "stop"), document.createElementNS(NS, "stop"));
+    sun.lastChild.setAttribute("offset", 1);
+    svg.append(sun);
     for (const _ of "to") {
       const c = document.createElementNS(NS, "circle");
       for (const [k, v] of Object.entries({ cx: 230, cy: 230, r: 228, pathLength: 100 })) c.setAttribute(k, v);

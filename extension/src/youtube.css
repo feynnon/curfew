@@ -123,7 +123,7 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"],
   margin-left: 16px;
   padding: 6px 16px 6px 12px;
   border: 1px solid #3a3a3a;
-  border-radius: 999px;
+  border-radius: 8px;
   background: #000000;
   color: #ededed;
   font: 400 15px/20px "Host Grotesk", Roboto, Arial, sans-serif;

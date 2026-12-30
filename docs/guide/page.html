@@ -23,8 +23,8 @@ img { display: block; max-width: 100%; height: auto; }
 
 svg.ring { display: block; overflow: visible; fill: none; }
 .ring .t { stroke: var(--track); stroke-width: var(--track-w, 1.5); }
-.ring .a { stroke: var(--ink); stroke-width: var(--arc-w, 3); stroke-linecap: round; }
-.ring .dot { fill: var(--ink); }
+.ring .a { stroke: url(#sun); stroke-width: 3; stroke-linecap: round; }
+.ring .dot { fill: var(--sun-high); }
 
 /* The page is an evening: the ring around the title goes to the corner and counts how much of it is read. */
 .hero { min-height: 100svh; display: grid; place-items: center; padding: 24px; text-align: center; }
@@ -81,9 +81,8 @@ td.n { white-space: nowrap; }
 .time { font-weight: 300; font-size: 40px; line-height: 44px; letter-spacing: -.02em; }
 .time small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
 .body { font-size: 15px; line-height: 22px; color: var(--ink); } .cap { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
-.pill { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--ground); text-align: left; white-space: nowrap; }
-.pill svg { width: 22px; height: 22px; --arc-w: 2.5; }
-.btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: 400 15px/22px "Host Grotesk", sans-serif; }
+.pill { display: inline-flex; align-items: center; gap: 12px; height: var(--pill-height); min-width: 272px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: var(--radius-notice); background: var(--ground); text-align: left; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-control); background: none; color: var(--ink); font: 400 15px/22px "Host Grotesk", sans-serif; }
 button.btn { cursor: pointer; } button.btn:hover { background: var(--press); }
 .btn.fill { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .row { display: flex; justify-content: space-between; gap: 24px; width: 100%; max-width: 272px; margin: 0 auto; }
@@ -119,13 +118,14 @@ footer { padding-top: 144px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="sun" x1="1" x2="0"><stop stop-color="var(--sun-high)"/><stop offset="1" stop-color="var(--sun-low)"/></linearGradient><linearGradient id="sun-dial" href="#sun" x1="1" x2="0" gradientTransform="rotate(33.75 .5 .5)"/></svg>
 <header class="hero">
   <div class="dial">
     <svg class="ring" viewBox="0 0 460 460" aria-hidden="true"><circle class="t" cx="230" cy="230" r="228.5"/><circle class="a" cx="230" cy="230" r="228.5" pathLength="100" stroke-dasharray="5 200" transform="rotate(-90 230 230)"/></svg>
     <div>
       <h1>Eclipse.</h1>
       <p>So sieht Momban aus</p>
-      <p>Schwarz, ein Ring, wenige Worte.</p>
+      <p>Schwarz, ein Ring in den Farben der Sonne, wenige Worte.</p>
     </div>
   </div>
 </header>
@@ -133,7 +133,7 @@ footer { padding-top: 144px; }
 <div class="page">
 <nav aria-label="Inhalt">
   <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="t" cx="24" cy="24" r="22"/><circle class="a" id="read" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="0 200" transform="rotate(-90 24 24)"/></svg>
-  <a href="#charakter">Charakter</a><a href="#farbe">Farbe</a><a href="#schrift">Schrift</a><a href="#zeiten">Zeiten</a><a href="#abstand">Abstand</a><a href="#ring">Der Ring</a><a href="#pille">Pille</a><a href="#menue">Menü</a><a href="#daemmerung">Dämmerung</a><a href="#sperre">Sperrbildschirm</a><a href="#tippen">Tippen</a><a href="#bewegung">Bewegung</a><a href="#sprache">Sprache</a><a href="#chrome">Chrome</a><a href="#bauen">Bauen und prüfen</a>
+  <a href="#charakter">Charakter</a><a href="#farbe">Farbe</a><a href="#schrift">Schrift</a><a href="#zeiten">Zeiten</a><a href="#abstand">Abstand</a><a href="#ring">Der Ring</a><a href="#mitteilung">Mitteilung</a><a href="#menue">Menü</a><a href="#daemmerung">Dämmerung</a><a href="#sperre">Sperrbildschirm</a><a href="#tippen">Tippen</a><a href="#bewegung">Bewegung</a><a href="#sprache">Sprache</a><a href="#chrome">Chrome</a><a href="#bauen">Bauen und prüfen</a>
 </nav>
 <main>
 
@@ -148,8 +148,8 @@ footer { padding-top: 144px; }
 </section>
 
 <section id="farbe">
-  <h2>Schwarz ist das Material.</h2>
-  <p>Es gibt keinen zweiten Grund und keinen Farbton, mit einer Ausnahme: dem Licht in den letzten fünf Minuten vor der Sperre. Ob etwas frei oder gesperrt ist, sagen Worte und der Ring.</p>
+  <h2>Schwarz ist das Material. Farbe hat eine einzige Linie.</h2>
+  <p>Die Linie des Rings ist oben gold und unten orange, wie eine tiefe Sonne. Alles darum herum bleibt schwarz, weiß und grau: Text, Knöpfe, Ränder. Sonst gibt es Farbe nur im Licht der letzten fünf Minuten vor der Sperre. Ob etwas frei oder gesperrt ist, sagen Worte und wie voll der Ring ist, nie seine Farbe.</p>
   <div class="scroll"><table>{{COLOURS}}</table></div>
   <p class="cap" style="margin-top:12px">Kontrast auf Schwarz: normal, und mit „Kontrast erhöhen“ in macOS oder Chrome. Alles, was man lesen soll, hat mindestens 4,5&nbsp;:&nbsp;1.</p>
   <div class="pair">
@@ -179,37 +179,37 @@ footer { padding-top: 144px; }
 
 <section id="abstand">
   <h2>Ein Bildschirm atmet, ein Knopf ist eng.</h2>
-  <p>Abstände gehen in Schritten von 4. Ecken sind rund oder, beim Menü, 22. Rang entsteht durch Größe und Grau, nicht durch Kästen.</p>
+  <p>Abstände gehen in Schritten von 4. Ecken wachsen mit der Sache: 8 beim Knopf, 16 bei der Mitteilung, 22 beim Menü. Rund ist nur der Ring. Rang entsteht durch Größe und Grau, nicht durch Kästen.</p>
   <div class="space">{{SPACE}}</div>
   <div class="pair">
     <figure class="yes"><div class="stage left"><div class="row body"><span>Nachtruhe</span><span>21:45–06:00</span></div><div class="row body"><span>Entsperren</span><span>40 Wörter</span></div><div class="row body"><span>Erinnerung</span><span>30 min vorher</span></div></div><figcaption>{{YES}}<span>Drei Zeilen, 12 Abstand, sonst nichts.</span></figcaption></figure>
     <figure class="no"><div class="stage left" style="gap:8px"><div class="row body" style="background:#1c1c1c;padding:12px;border-radius:10px"><span>Nachtruhe</span><span>21:45–06:00</span></div><div class="row body" style="background:#1c1c1c;padding:12px;border-radius:10px"><span>Entsperren</span><span>40 Wörter</span></div></div><figcaption>{{NO}}<span>Karten. Ein zweiter Grund macht aus drei Zeilen drei Dinge.</span></figcaption></figure>
   </div>
   <h3>Platz für andere Sprachen</h3>
-  <p>Ein Drittel mehr oder weniger Text darf nichts sprengen: Die Pille wächst, die Knöpfe im Menü rutschen untereinander, die Überschrift der Sperre wird kleiner und bleibt im Ring.</p>
+  <p>Ein Drittel mehr oder weniger Text darf nichts sprengen: Die Mitteilung wächst, die Knöpfe im Menü rutschen untereinander, die Überschrift der Sperre wird kleiner und bleibt im Ring.</p>
 </section>
 
 <section id="ring">
   <h2>Der Ring sagt, wie viel davon vorbei ist.</h2>
   <p>Er füllt sich im Uhrzeigersinn, von oben. Er ist das einzige Motiv und nie Schmuck. Nur beim Tippen wird aus seiner Linie etwas anderes: <a href="#tippen">jemand an einer Tür</a>.<span class="aside"> Der Ring links oben zählt gerade, wie viel dieser Seite du gelesen hast.</span></p>
   <div class="stage wide"><div class="sizes">
-    <div>{{RING 22 40 2.5}}<span class="body">Pille</span><span class="cap">Zeit bis zur Sperre · 22</span></div>
+    <div>{{RING 32 40}}<span class="body">Mitteilung</span><span class="cap">Zeit bis zur Sperre · 32</span></div>
     <div>{{RING 200 62}}<span class="body">Sperre und Chrome</span><span class="cap">die Nacht · 460</span></div>
     <div>{{DIAL}}<span class="body">Menü</span><span class="cap">24 Stunden, Punkt für jetzt · 232</span></div>
   </div></div>
   <div class="pair">
-    <figure class="yes"><div class="stage">{{RING 96 62}}</div><figcaption>{{YES}}<span>Spur 1,5, Bogen 3, runde Enden. Ein Ring pro Bildschirm.</span></figcaption></figure>
+    <figure class="yes"><div class="stage">{{RING 96 62}}</div><figcaption>{{YES}}<span>Spur 1,5, Bogen 3, runde Enden. Die Farbe gehört zum Ort: ein kurzer Bogen ist gold, ein langer reicht ins Orange.</span></figcaption></figure>
     <figure class="no"><div class="stage"><svg class="ring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle class="t" cx="48" cy="48" r="46"/><circle class="a" cx="48" cy="48" r="46" pathLength="100" stroke-dasharray="62 200" transform="rotate(-90 48 48)"/><circle class="t" cx="48" cy="48" r="32"/><circle class="a" cx="48" cy="48" r="32" pathLength="100" stroke-dasharray="30 200" transform="rotate(-90 48 48)"/><circle class="dot" cx="16.500" cy="81.500" r="6"/></svg></div><figcaption>{{NO}}<span>Ringe ineinander, und ein Punkt auf einem Ring, der Fortschritt zeigt. Der Punkt heißt „jetzt“ und gehört nur aufs Zifferblatt.</span></figcaption></figure>
   </div>
 </section>
 
-<section id="pille">
-  <h2>Die Pille erinnert. Sie steht nicht im Weg.</h2>
-  <p>Oben rechts, zwei Zeilen: was wann passiert, dann eine kurze Bemerkung. Höchstens ein Knopf, und nur, wenn er etwas tut. Das × blendet sie bis zur nächsten Erinnerung aus.</p>
+<section id="mitteilung">
+  <h2>Die Mitteilung erinnert. Sie steht nicht im Weg.</h2>
+  <p>Gebaut wie eine Mitteilung von macOS: der Ring, wo sonst das Icon ist, zwei Zeilen, ein Knopf. Oben rechts: was wann passiert, dann eine kurze Bemerkung. Den Knopf gibt es nur, wenn er etwas tut. Das × blendet sie bis zur nächsten Erinnerung aus.</p>
   <div class="stage wide">
-    <img src="{{IMG pill-30}}" width="356" height="76" alt="Pille: Nachtruhe in 29 min. Zeit, langsam abzuschließen">
-    <img src="{{IMG pill-5}}" width="442" height="76" alt="Pille: Nachtruhe in 3 min 17 s. Einmal pro Abend verlängerbar. Knopf: +5 Minuten">
-    <img src="{{IMG pill-grace}}" width="356" height="76" alt="Pille: Gesperrt wird in 1 min 35 s. Nachtruhe bis 06:00">
+    <img src="{{IMG pill-30}}" width="356" height="80" alt="Mitteilung: Nachtruhe in 29 min. Zeit, langsam abzuschließen">
+    <img src="{{IMG pill-5}}" width="450" height="80" alt="Mitteilung: Nachtruhe in 3 min 17 s. Einmal pro Abend verlängerbar. Knopf: +5 Minuten">
+    <img src="{{IMG pill-grace}}" width="356" height="80" alt="Mitteilung: Gesperrt wird in 1 min 35 s. Nachtruhe bis 06:00">
   </div>
   <p class="cap" style="margin-top:12px">Aus der App: 30 Minuten vorher, die letzten fünf Minuten, und nach einer Anmeldung mitten in der Nacht.</p>
 </section>
@@ -234,7 +234,7 @@ footer { padding-top: 144px; }
   <div class="stage bare wide"><img src="{{IMG dusk-1}}" style="aspect-ratio:16/10" width="1920" height="1200" alt="Eine Minute vor der Sperre: Der untere Rand des Bildschirms glimmt rot, ein Dokument in der Mitte ist gut zu lesen"></div>
   <div class="stage bare wide" style="margin-top:24px"><img src="{{IMG dusk-20s}}" style="aspect-ratio:16/10" width="1920" height="1200" alt="Zwanzig Sekunden vor der Sperre: oben fast Nacht, unten ein roter Streifen"></div>
   <p style="margin-top:32px">Es beginnt bei nichts und springt nie. Bis zur letzten Minute bleibt lesbar, woran jemand arbeitet, und jeder Klick geht hindurch. Auf Bildschirmfotos ist das Licht nicht zu sehen, damit Agents nicht im Dunkeln arbeiten.</p>
-  <p>Farbe gibt es nur hier: nicht in der geschlossenen Sperre, der Pille, dem Menü, in Text oder in Chrome. Mit „Kontrast erhöhen“ bleibt auch hier alles ohne Farbe, und nur die letzte Minute wird dunkler. Mit „Bewegung reduzieren“ bleibt das Licht an seinem Platz.</p>
+  <p>Dieses Rot gibt es nur hier: nicht in der geschlossenen Sperre, der Mitteilung, dem Menü, in Text oder in Chrome. Mit „Kontrast erhöhen“ bleibt das Licht ohne Farbe, und nur die letzte Minute wird dunkler. Mit „Bewegung reduzieren“ bleibt das Licht an seinem Platz.</p>
 </section>
 
 <section id="sperre">
@@ -255,8 +255,8 @@ footer { padding-top: 144px; }
   <p>Getipptes ist weiß, der Rest grau. Links das Wort davor, rechts das nächste. Mit dem letzten Buchstaben ist ein Wort fertig und das nächste da, ohne Taste dazwischen. Lang soll es sein, nicht schwer: kurze, vertraute Wörter, alles klein.</p>
   <div class="stage bare wide"><img src="{{IMG typing}}" width="1920" height="1080" alt="Beim Tippen: ein großes Wort in der Mitte, die ersten Buchstaben weiß, darunter der Zähler. Darüber hält eine Person eine Tür von der anderen Seite zu."></div>
   <h3>Die Tür</h3>
-  <p>Beim ersten Buchstaben wird der Ring zum Kopf einer Person, die von der anderen Seite die Tür zuhält. Der Boden ist die Linie des Rings: Er leuchtet so weit, wie die Wörter reichen. Erst lehnt sie nur da, dann stemmt sie sich dagegen, und beim letzten Wort ist der Boden zu Ende.</p>
-  <div class="stage bare wide"><img src="{{IMG typing-late}}" width="1920" height="1080" alt="Kurz vor Schluss: Die Person liegt fast in der Tür, der Boden ist zu vier Fünfteln hell"></div>
+  <p>Beim ersten Buchstaben wird der Ring zum Kopf einer Person, die von der anderen Seite die Tür zuhält. Der Boden ist die Linie des Rings: Er leuchtet orange, so weit die Wörter reichen, und dort steht die Tür in Gold. Erst lehnt sie nur da, dann stemmt sie sich dagegen, und beim letzten Wort ist der Boden zu Ende.</p>
+  <div class="stage bare wide"><img src="{{IMG typing-late}}" width="1920" height="1080" alt="Kurz vor Schluss: Die Person liegt fast in der Tür, der Boden leuchtet zu vier Fünfteln"></div>
   <p style="margin-top:12px">Das gibt es nur hier. Die Person hat kein Gesicht und sagt nichts, sie zeigt, wie weit man ist, und bewegt sich nur nach einer Taste.</p>
   <h3>Falsche Taste</h3>
   <p>Das Wort wird grau und wackelt einmal, und die Person drückt die Tür ein kleines Stück zurück. Kein Ton, kein Rot, nichts geht verloren.</p>
@@ -266,7 +266,7 @@ footer { padding-top: 144px; }
   <h2>Dinge blenden. Bewegen darf sich fast nichts.</h2>
   <p>Nur der Ring, ein falsches Wort und die Person an der Tür. Ist in macOS „Bewegung reduzieren“ an, gleitet auch davon nichts mehr; die Tür steht dann mit jedem Wort an ihrem neuen Platz. Nichts läuft in Schleife, federt oder pulsiert.</p>
   <div class="moves">
-    <figure><div class="stage"><div class="pill act arrive">{{RING 22 40 2.5}}<span><span class="body" style="display:block">Nachtruhe in 10 min</span><span class="cap">Zeit, langsam abzuschließen</span></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Pille kommt an: 400 ms, 8 von oben.</span></figcaption></figure>
+    <figure><div class="stage"><div class="pill act arrive">{{RING 32 40}}<span><span class="body" style="display:block">Nachtruhe in 10 min</span><span class="cap">Zeit, langsam abzuschließen</span></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Mitteilung kommt an: 400 ms, 8 von oben.</span></figcaption></figure>
     <figure><div class="stage"><div class="typing act shake miss" style="font-size:56px"><span>mus<i>chel</i></span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Falsche Taste: 300 ms, 8 zu jeder Seite.</span></figcaption></figure>
     <figure><div class="stage bare" style="background:linear-gradient(160deg,#37474f,#1c1410)"><div class="act night" style="align-self:stretch;flex:1;display:grid;place-content:center;background:#000;min-height:200px"><span class="time">Gute Nacht.</span></div></div><button class="btn play" type="button">Abspielen</button><figcaption><span>Die Sperre schließt: 1,5 s, von der Dämmerung zu Schwarz und nie zwischendurch heller.</span></figcaption></figure>
   </div>
@@ -297,7 +297,7 @@ footer { padding-top: 144px; }
   <div class="stage bare wide"><img src="{{IMG chrome-night}}" width="1600" height="1000" alt="YouTube in der Nacht: Nachtruhe. YouTube ist bis 06:00 zu. Gute Nacht. Darum der Ring."></div>
   <div class="pair">
     <figure class="yes"><div class="stage light"><img src="{{IMG chrome-linkedin}}" width="1320" height="480" alt="Schwarze Karte auf LinkedIn: Feed für heute erledigt"></div><figcaption>{{YES}}<span>Auf LinkedIn, wenn der Feed für heute aufgebraucht ist.</span></figcaption></figure>
-    <figure class="yes"><div class="stage light"><img src="{{IMG chrome-youtube-timer}}" width="330" height="55" alt="Schwarze Pille neben dem YouTube-Schriftzug: Noch 3 min 20 s"></div><figcaption>{{YES}}<span>Neben dem Logo von YouTube. In den letzten fünf Minuten mit weißem Rand.</span></figcaption></figure>
+    <figure class="yes"><div class="stage light"><img src="{{IMG chrome-youtube-timer}}" width="330" height="55" alt="Schwarzes Schild neben dem YouTube-Schriftzug: Noch 3 min 20 s"></div><figcaption>{{YES}}<span>Neben dem Logo von YouTube. In den letzten fünf Minuten mit weißem Rand.</span></figcaption></figure>
   </div>
   <div class="menus framed" style="margin-top:40px">
     <img src="{{IMG chrome-popup}}" width="320" height="529" alt="Das Fenster der Erweiterung: 13 min LinkedIn-Feed übrig, YouTube 42 min">

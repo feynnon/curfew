@@ -11,7 +11,7 @@ private func colour(_ usual: Int, _ more: Int) -> Color {
 enum Ink {
     /// Every surface: lock screen, pill, menu, notice, popup. There is no second background.
     static var ground: Color { colour(0x000000, 0x000000) }
-    /// What matters now: headline, typed letters, values that count, the ring's arc, the primary button. 18:1.
+    /// What matters now: headline, typed letters, values that count, the primary button, the person at the door. 18:1.
     static var ink: Color { colour(0xEDEDED, 0xFFFFFF) }
     /// Everything else there is to read, in any size: times, hints, hour labels, letters still to type. 6:1. Nothing to read is darker.
     static var inkMuted: Color { colour(0x8A8A8A, 0xB0B0B0) }
@@ -27,6 +27,10 @@ enum Ink {
     static var press: Color { colour(0x1A1A1A, 0x262626) }
     /// Text on the primary button.
     static var onInk: Color { colour(0x000000, 0x000000) }
+    /// Only the ring's line, never text: the arc at its top, now on the dial, the door.
+    static var sunHigh: Color { colour(0xFFD97F, 0xFFD97F) }
+    /// Only the ring's line: the arc at its foot, and where the line lies flat (the lit floor, the meter in Chrome).
+    static var sunLow: Color { colour(0xFF8F45, 0xFF8F45) }
     /// Only in the light over the screen before the lock: how the glow at the bottom edge begins.
     static var duskGlow: Color { colour(0xF0583A, 0xF0583A) }
     /// Only there: what the glow sinks to in the last minute.
@@ -72,18 +76,22 @@ enum Measure {
     static let space12: CGFloat = 48
     /// The largest step.
     static let space16: CGFloat = 64
-    /// The menu.
+    /// The menu, the card on LinkedIn.
     static let radiusWindow: CGFloat = 22
+    /// The notice (pill), the bar above LinkedIn's feed.
+    static let radiusNotice: CGFloat = 16
+    /// Buttons, fields, the timer next to YouTube's logo.
+    static let radiusControl: CGFloat = 8
     /// The ring's track.
     static let strokeTrack: CGFloat = 1.5
-    /// The ring's arc; 2.5px in the pill.
+    /// The ring's arc.
     static let strokeArc: CGFloat = 3
     /// The outline of the person at the door.
     static let strokeFigure: CGFloat = 2.5
     /// Outlines and borders.
     static let strokeHair: CGFloat = 1
-    /// Pill, rows of the Chrome popup.
-    static let ringPill: CGFloat = 22
+    /// In the notice, where a notification has its icon.
+    static let ringPill: CGFloat = 32
     /// While typing: the floor, which the words light up from the left.
     static let doorFloor: CGFloat = 640
     /// The door on it.
@@ -101,7 +109,7 @@ enum Measure {
     /// Height of a button in the pill, and of its close button.
     static let buttonSmall: CGFloat = 28
     /// The pill.
-    static let pillHeight: CGFloat = 60
+    static let pillHeight: CGFloat = 64
     /// The pill, at least. It grows with its text.
     static let pillWidth: CGFloat = 340
     /// Menu and Chrome popup.

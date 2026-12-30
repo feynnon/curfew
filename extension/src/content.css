@@ -76,7 +76,7 @@ html.lfl-feed main aside.lfl-rail {
 #lfl-bar .lfl-pause {
   box-sizing: border-box;
   padding: 6px 16px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid #3a3a3a;
   background: #000000;
   color: #ededed;
@@ -108,8 +108,8 @@ html.lfl-feed main aside.lfl-rail {
   align-items: center;
   gap: 16px;
   margin: 0 0 8px;
-  padding: 11px 12px 11px 24px;
-  border-radius: 30px;
+  padding: 11px 12px 11px 16px;
+  border-radius: 16px;
 }
 #lfl-bar.lfl-floating {
   position: fixed;
@@ -141,7 +141,7 @@ html.lfl-feed main aside.lfl-rail {
   height: 100%;
   width: 0;
   border-radius: 999px;
-  background: #ededed;
+  background: #ff8f45; /* the ring's line, laid flat */
   transition: width 200ms ease-out;
 }
 #lfl-bar .lfl-pause {

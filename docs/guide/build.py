@@ -22,17 +22,18 @@ font = re.search(r'atob\("([^"]+)"\)', (ROOT / "extension/src/font.js").read_tex
 svg = lambda d: f'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="{d}"/></svg>'
 de = lambda r: f"{r:.1f}".replace(".", ",") if r < 10 else f"{r:.0f}"
 
-USE = {"ground": "jede Fläche", "ink": "was jetzt zählt: Überschrift, getippte Buchstaben, der Bogen, der eine gefüllte Knopf",
+USE = {"ground": "jede Fläche", "ink": "was jetzt zählt: Überschrift, getippte Buchstaben, der eine gefüllte Knopf",
        "ink-muted": "alles andere, was man lesen soll, in jeder Größe", "ink-dim": "nicht zum Lesen: das schon getippte Wort, gesperrte Knöpfe",
-       "line": "Rand eines Knopfs", "hairline": "Umriss von Pille und Menü, Linie zwischen Zeilen", "track": "der leere Teil des Rings", "press": "unter dem Zeiger"}
+       "sun-high": "nur die Linie des Rings: oben, der Punkt für jetzt, die Tür", "sun-low": "nur die Linie des Rings: unten, und wo sie flach liegt",
+       "line": "Rand eines Knopfs", "hairline": "Umriss von Mitteilung und Menü, Linie zwischen Zeilen", "track": "der leere Teil des Rings", "press": "unter dem Zeiger"}
 colours = '<tr><th>Name</th><th class="hex">Wert</th><th>wofür</th><th>Kontrast</th></tr>'
 for n, use in USE.items():
     v, more = value(COLOURS[n]), value(COLOURS[n], "eclipse-contrast")
-    ratio = f"{de(contrast(v, '#000000'))} · {de(contrast(more, '#000000'))}" if n.startswith("ink") else ""
+    ratio = f"{de(contrast(v, '#000000'))} · {de(contrast(more, '#000000'))}" if n.startswith(("ink", "sun")) else ""
     colours += f'<tr><td><span class="sw" style="--c:{v}"></span><code>{n}</code></td><td class="n hex"><code>{v}</code></td><td>{use}</td><td class="n">{ratio}</td></tr>'
 
 SAMPLE = {"word": "abendlicht", "display": "Gute Nacht.", "time": "06:00", "word-side": "wiese", "title": "Nachtruhe bis 06:00", "body": "Nachtruhe in 28 min", "caption": "Zum vorzeitigen Entsperren einfach lostippen", "label": "00 &nbsp; 06 &nbsp; 12 &nbsp; 18"}
-FOR = {"word": "das Wort zum Tippen", "display": "eine Überschrift pro Bildschirm", "time": "die Zahl im Menü", "word-side": "die Wörter daneben", "title": "die Zeile darunter", "body": "Zeilen, Knöpfe, Pille", "caption": "Hinweise; kleiner wird kein Satz", "label": "nur die Stunden am Zifferblatt"}
+FOR = {"word": "das Wort zum Tippen", "display": "eine Überschrift pro Bildschirm", "time": "die Zahl im Menü", "word-side": "die Wörter daneben", "title": "die Zeile darunter", "body": "Zeilen, Knöpfe, Mitteilung", "caption": "Hinweise; kleiner wird kein Satz", "label": "nur die Stunden am Zifferblatt"}
 kinds = '<tr><th>Größe</th><th>Beispiel</th><th class="hex">wofür</th></tr>'
 for s in sorted(T["type"]["groups"][0]["styles"], key=lambda s: -float(s["fontSize"][:-2])):
     n = s["name"]
@@ -40,9 +41,9 @@ for s in sorted(T["type"]["groups"][0]["styles"], key=lambda s: -float(s["fontSi
     kinds += f'<tr><td><code>{n}</code> {s["fontSize"][:-2]}</td><td style="{look}">{SAMPLE[n]}</td><td class="hex">{FOR[n]}</td></tr>'
 
 
-def ring(size, part, arc="3"):
+def ring(size, part):
     size = int(size); r, c = size / 2 - 1.5, size / 2
-    return (f'<svg class="ring" width="{size}" height="{size}" viewBox="0 0 {size} {size}" aria-hidden="true" style="--arc-w:{arc}"><circle class="t" cx="{c}" cy="{c}" r="{r}"/>'
+    return (f'<svg class="ring" width="{size}" height="{size}" viewBox="0 0 {size} {size}" aria-hidden="true"><circle class="t" cx="{c}" cy="{c}" r="{r}"/>'
             f'<circle class="a" cx="{c}" cy="{c}" r="{r}" pathLength="100" stroke-dasharray="{part} 200" transform="rotate(-90 {c} {c})"/></svg>')
 
 
@@ -54,7 +55,7 @@ def dial(size=200):
     x, y = at(14.05, r)
     hours = "".join(f'<text x="{at(h, r - 16)[0]:.1f}" y="{at(h, r - 16)[1] + 4:.1f}" text-anchor="middle" fill="var(--ink-muted)" font-size="11" font-weight="500" letter-spacing=".06em">{h:02d}</text>' for h in (0, 6, 12, 18))
     return (f'<svg class="ring" width="{size}" height="{size}" viewBox="0 0 {size} {size}" aria-hidden="true"><circle class="t" cx="{c}" cy="{c}" r="{r}"/>'
-            f'<circle class="a" cx="{c}" cy="{c}" r="{r}" pathLength="96" stroke-dasharray="33 200" transform="rotate({21.75 / 24 * 360 - 90} {c} {c})"/><circle class="dot" cx="{x:.1f}" cy="{y:.1f}" r="5"/>{hours}</svg>')
+            f'<circle class="a" cx="{c}" cy="{c}" r="{r}" pathLength="96" stroke-dasharray="33 200" style="stroke:url(#sun-dial)" transform="rotate({21.75 / 24 * 360 - 90} {c} {c})"/><circle class="dot" cx="{x:.1f}" cy="{y:.1f}" r="5"/>{hours}</svg>')
 
 
 FILL = {"FONT": "data:font/woff2;base64," + font, "TOKENS": css, "COLOURS": colours, "TYPE": kinds, "DIAL": dial(),

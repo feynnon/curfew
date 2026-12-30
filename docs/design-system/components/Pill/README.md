@@ -1,6 +1,6 @@
 # Pill
 
-Momban's only notification, its own window at the top right, above everything, without taking the focus. `pill-height`, at least `pill-width` wide, growing with its text: `ring-pill`, a line in `body`, a line in `caption` `ink-muted`, at most one small button, a × that hides it until the next reminder.
+Momban's only notification, built like one of macOS and a pill only by name: `radius-notice`, the ring where the icon would be. Its own window at the top right, above everything, without taking the focus. `pill-height`, at least `pill-width` wide, growing with its text: `ring-pill`, a line in `body`, a line in `caption` `ink-muted`, at most one small button, a × that hides it until the next reminder.
 
 | When | Line 1 | Line 2 |
 |---|---|---|

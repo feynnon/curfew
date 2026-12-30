@@ -27,18 +27,20 @@ func announce(_ text: String) {
 
 /// The one motif. The arc shows how much is over: of the countdown, the night, the words.
 struct Ring: View {
-    var progress: Double; var size: CGFloat; var arc: CGFloat = Measure.strokeArc
+    var progress: Double; var size: CGFloat
     var body: some View {
         ZStack {
             Circle().stroke(Ink.track, lineWidth: Measure.strokeTrack)
-            if progress > 0 { Arc(from: 0, to: min(1, max(0.001, progress)), line: arc) }
+            if progress > 0 { Arc(from: 0, to: min(1, max(0.001, progress))) }
         }.frame(width: size, height: size).accessibilityHidden(true)
     }
 }
+/// The one line with a colour: gold at the top of the ring, amber at its foot, however long the arc is.
 struct Arc: View {
-    var from: Double; var to: Double; var line: CGFloat = Measure.strokeArc
+    var from: Double; var to: Double
     var body: some View {
-        Circle().trim(from: from, to: to).stroke(Ink.ink, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
+        let sun = LinearGradient(colors: [Ink.sunHigh, Ink.sunLow], startPoint: .trailing, endPoint: .leading) // turned with the circle
+        Circle().trim(from: from, to: to).stroke(sun, style: StrokeStyle(lineWidth: Measure.strokeArc, lineCap: .round)).rotationEffect(.degrees(-90))
     }
 }
 
@@ -52,7 +54,7 @@ struct DayDial: View {
         ZStack {
             Circle().stroke(Ink.track, lineWidth: Measure.strokeTrack)
             if e > s { Arc(from: s, to: e) } else { Arc(from: s, to: 1); Arc(from: 0, to: e) }
-            Circle().fill(Ink.ink).frame(width: Measure.dot, height: Measure.dot).offset(dot)
+            Circle().fill(Ink.sunHigh).frame(width: Measure.dot, height: Measure.dot).offset(dot)
             ForEach([0, 6, 12, 18], id: \.self) { h in
                 Text(String(format: "%02d", h)).type(.label, Ink.inkMuted).fixedSize().offset(at(Double(h) / 24, r - Measure.space4))
             }
@@ -66,16 +68,18 @@ struct DayDial: View {
 
 // MARK: - Button
 
-struct CapsuleButton: ButtonStyle {
+func corners(_ r: CGFloat) -> RoundedRectangle { RoundedRectangle(cornerRadius: r, style: .continuous) }
+
+struct TextButton: ButtonStyle {
     var primary = false, small = false
     @SwiftUI.State private var hover = false
     func makeBody(configuration c: Configuration) -> some View {
         c.label.type(small ? .caption : .body, primary ? Ink.onInk : Ink.ink).lineLimit(1)
             .padding(.horizontal, Measure.space4)
             .frame(maxWidth: small ? nil : .infinity, minHeight: small ? Measure.buttonSmall : Measure.button)
-            .background(Capsule().fill(primary ? Ink.ink : hover ? Ink.press : .clear))
-            .overlay(Capsule().strokeBorder(primary ? .clear : Ink.line, lineWidth: Measure.strokeHair))
-            .contentShape(Capsule())
+            .background(corners(Measure.radiusControl).fill(primary ? Ink.ink : hover ? Ink.press : .clear))
+            .overlay(corners(Measure.radiusControl).strokeBorder(primary ? .clear : Ink.line, lineWidth: Measure.strokeHair))
+            .contentShape(corners(Measure.radiusControl))
             .opacity(c.isPressed ? 0.7 : 1)
             .onHover { hover = $0 }
             .animation(.easeOut(duration: Motion.quick), value: hover)
@@ -84,31 +88,32 @@ struct CapsuleButton: ButtonStyle {
 
 // MARK: - Pill
 
+/// Built like a macOS notification: the ring where the icon would be, two lines, what can be done.
 struct PillView: View {
     @ObservedObject var m: Model
     @SwiftUI.State var hoverX = false
     var body: some View {
         let i = m.pillInfo
         HStack(spacing: Measure.space3) {
-            Ring(progress: 1 - i.left / i.total, size: Measure.ringPill, arc: 2.5)
+            Ring(progress: 1 - i.left / i.total, size: Measure.ringPill)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(i.title) \(fmtCountdown(i.left))").type(.body)
                 Text(i.sub).type(.caption, Ink.inkMuted)
             }.lineLimit(1).accessibilityElement(children: .ignore).accessibilityLabel(m.pillSpoken)
             Spacer(minLength: Measure.space3)
             if m.canExtend {
-                Button("+\(m.cfg.extendMinutes) Minuten") { m.doExtend() }.buttonStyle(CapsuleButton(small: true))
+                Button("+\(m.cfg.extendMinutes) Minuten") { m.doExtend() }.buttonStyle(TextButton(small: true))
             }
             Button(action: { if let t = m.pillTarget { m.dismissPill(target: t) } }) {
                 Cross().stroke(hoverX ? Ink.ink : Ink.inkMuted, style: StrokeStyle(lineWidth: Measure.strokeTrack, lineCap: .round)).frame(width: 8, height: 8)
                     .frame(width: Measure.buttonSmall, height: Measure.buttonSmall)
-                    .background(Circle().fill(hoverX ? Ink.press : .clear)).contentShape(Circle())
+                    .background(corners(Measure.radiusControl).fill(hoverX ? Ink.press : .clear)).contentShape(Rectangle())
             }.buttonStyle(.plain).onHover { hoverX = $0 }.accessibilityLabel("Ausblenden").help("Bis zur nächsten Erinnerung ausblenden")
         }
-        .padding(.leading, 18).padding(.trailing, Measure.space3)
+        .padding(.leading, Measure.space4).padding(.trailing, Measure.space3)
         .frame(minWidth: Measure.pillWidth, minHeight: Measure.pillHeight)
-        .background(Capsule().fill(Ink.ground))
-        .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: Measure.strokeHair))
+        .background(corners(Measure.radiusNotice).fill(Ink.ground))
+        .overlay(corners(Measure.radiusNotice).strokeBorder(Ink.hairline, lineWidth: Measure.strokeHair))
         .fixedSize()
         .padding(Measure.space2)
     }
@@ -247,8 +252,8 @@ struct MenuView: View {
             Text("Einstellen mit momban set oder per Agent").type(.caption, Ink.inkMuted).multilineTextAlignment(.center)
         }
         .padding(Measure.space6).frame(width: Measure.menuWidth)
-        .background(RoundedRectangle(cornerRadius: Measure.radiusWindow, style: .continuous).fill(Ink.ground))
-        .overlay(RoundedRectangle(cornerRadius: Measure.radiusWindow, style: .continuous).strokeBorder(Ink.hairline, lineWidth: Measure.strokeHair))
+        .background(corners(Measure.radiusWindow).fill(Ink.ground))
+        .overlay(corners(Measure.radiusWindow).strokeBorder(Ink.hairline, lineWidth: Measure.strokeHair))
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -265,8 +270,8 @@ struct MenuView: View {
         }
     }
     @ViewBuilder var buttons: some View {
-        if m.canExtend { Button("+\(m.cfg.extendMinutes) Minuten") { m.doExtend(); close() }.buttonStyle(CapsuleButton(primary: true)) }
-        Button("Jetzt sperren") { m.doLockNow(); close() }.buttonStyle(CapsuleButton(primary: !m.canExtend))
+        if m.canExtend { Button("+\(m.cfg.extendMinutes) Minuten") { m.doExtend(); close() }.buttonStyle(TextButton(primary: true)) }
+        Button("Jetzt sperren") { m.doLockNow(); close() }.buttonStyle(TextButton(primary: !m.canExtend))
     }
 
     var left: Double? {

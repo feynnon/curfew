@@ -38,8 +38,14 @@ html.cfw-nightmode #cfw-night {
   stroke: #2b2b2b;
   stroke-width: 1.5;
 }
+#cfw-night stop {
+  stop-color: #ffd97f;
+}
+#cfw-night stop + stop {
+  stop-color: #ff8f45;
+}
 #cfw-night circle + circle {
-  stroke: #ededed;
+  stroke: url(#cfw-sun);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -67,5 +73,8 @@ html.cfw-nightmode #cfw-night {
   }
   #cfw-night circle {
     stroke: #5a5a5a;
+  }
+  #cfw-night circle + circle {
+    stroke: url(#cfw-sun);
   }
 }

@@ -19,8 +19,9 @@ scripts/build.sh        # copies the results into the app
 
 ## Colours
 
-Sky, top to bottom: `#221640`, `#5b2a73`, `#c4476f`, `#f0805a`. Sun: `#ffd97f`, `#ff8f45`.
-They belong to the icon. The app itself is black and white (`docs/design.md`).
+Sky, top to bottom: `#ffb469`, `#f2603f`, `#8c2b63`. Sun: `#fff3d9`, `#ffd08a`.
+They belong to the icon. Bright at the edge and in the sun, so it can still be told apart at 14
+pixels, in a sidebar. In the app only the ring's line has a colour (`docs/design.md`).
 
 ## Rules
 

@@ -7,7 +7,7 @@
   <style>
     /* The menu's sister (Sources/App/Views.swift, MenuView): black, one ring, rows, one button.
        Colours are tokens (docs/design-system/tokens.json); there is no light look. */
-    :root { --ground:#000000; --ink:#ededed; --ink-muted:#8a8a8a; --ink-dim:#5a5a5a; --line:#3a3a3a; --hairline:#262626; --track:#2b2b2b; --press:#1a1a1a; color-scheme:dark; }
+    :root { --ground:#000000; --ink:#ededed; --ink-muted:#8a8a8a; --ink-dim:#5a5a5a; --line:#3a3a3a; --hairline:#262626; --track:#2b2b2b; --press:#1a1a1a; --sun-high:#ffd97f; --sun-low:#ff8f45; color-scheme:dark; }
     @media (prefers-contrast: more) { :root { --ink:#ffffff; --ink-muted:#b0b0b0; --ink-dim:#8a8a8a; --line:#8a8a8a; --hairline:#8a8a8a; --track:#5a5a5a; --press:#262626; } }
     html { background:var(--ground); }
     body { margin:0; color:var(--ink); font:400 15px/22px "Host Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
@@ -17,7 +17,7 @@
     .dial { position:relative; display:grid; place-items:center; width:232px; height:232px; margin:0 auto; text-align:center; }
     .dial svg { position:absolute; inset:0; transform:rotate(-90deg); fill:none; overflow:visible; }
     .dial circle { stroke:var(--track); stroke-width:1.5; }
-    .dial circle + circle { stroke:var(--ink); stroke-width:3; stroke-linecap:round; transition:stroke-dasharray .2s ease-out; }
+    .dial circle + circle { stroke:url(#sun); stroke-width:3; stroke-linecap:round; transition:stroke-dasharray .2s ease-out; }
     .dial > div { width:168px; }
     .dial h1 { color:var(--ink-muted); font-size:13px; line-height:18px; }
     .timer { font-weight:300; font-size:40px; line-height:44px; letter-spacing:-.02em; }
@@ -25,7 +25,7 @@
     [data-mode="done"] .dial .timer { font-size:20px; line-height:28px; font-weight:400; letter-spacing:0; margin:4px 0; }
     .sub { margin:0; }
     button, select, input { font:inherit; color:inherit; }
-    button { box-sizing:border-box; min-height:36px; padding:6px 16px; border-radius:999px; border:1px solid var(--line); background:var(--ground); cursor:pointer; }
+    button { box-sizing:border-box; min-height:36px; padding:6px 16px; border-radius:8px; border:1px solid var(--line); background:var(--ground); cursor:pointer; }
     button:hover { background:var(--press); }
     button:active { opacity:.7; }
     .toggle { width:100%; margin-top:24px; }
@@ -41,7 +41,7 @@
     details { margin-top:12px; padding-top:12px; border-top:1px solid var(--hairline); }
     summary { cursor:pointer; }
     label { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:12px 0; }
-    input, select { box-sizing:border-box; min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--ground); }
+    input, select { box-sizing:border-box; min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:8px; background:var(--ground); }
     input { width:80px; }
     #msg:not(:empty) { display:block; margin-top:8px; }
     .note { margin:12px 0 0; }
@@ -59,7 +59,7 @@
   <div id="health" hidden><strong data-i18n="popHealth">Eine Seite hat sich geändert</strong><ul id="healthList"></ul></div>
   <div id="cfw" class="cfw" hidden><span id="cfwText"></span><ul id="cfwPending"></ul></div>
   <div class="dial">
-    <svg viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="114.5" pathLength="100"/><circle id="arc" cx="116" cy="116" r="114.5" pathLength="100" stroke-dasharray="0 200"/></svg>
+    <svg viewBox="0 0 232 232" aria-hidden="true"><linearGradient id="sun" x1="1" x2="0"><stop stop-color="var(--sun-high)"/><stop offset="1" stop-color="var(--sun-low)"/></linearGradient><circle cx="116" cy="116" r="114.5" pathLength="100"/><circle id="arc" cx="116" cy="116" r="114.5" pathLength="100" stroke-dasharray="0 200"/></svg>
     <div>
       <h1 data-i18n="popHeading">LinkedIn-Feed heute</h1>
       <div class="timer" id="timer">…</div>

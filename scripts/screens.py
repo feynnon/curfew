@@ -118,7 +118,7 @@ def shoot(name, s, out):
         if s.get("full"):
             subprocess.run([str(BACKSTAGE), "shot", str(f)], check=True, stdout=subprocess.DEVNULL)
         else:  # the largest window of the app without the menu-bar item
-            mine = [w for w in windows(pid) if 40 < w[3] < (120 if name.startswith("pill") else 9999)]
+            mine = [w for w in windows(pid) if 40 < w[3] < ({"pill": 120, "menu": 900}.get(name.split("-")[0], 9999))]  # without the dusk behind them
             if not mine: sys.exit(f"{name}: no window. Is the hidden display still there? backstage up")
             w = max(mine, key=lambda w: w[2] * w[3])
             subprocess.run(["screencapture", "-x", "-o", "-l", str(int(w[0])), str(f)], check=True)

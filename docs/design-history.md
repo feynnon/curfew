@@ -5,6 +5,21 @@ are in [design.md](design.md).
 
 Canvas: https://claude.ai/artifact/Jo8P3iUDzvQyhkBiL3PLKh
 
+## One line of colour (2026-12-30)
+With the icon in the colours of the low sun the black and white app looked like someone else's. Four looks, in `design/style/` and on the canvas, page "Design-Sprache zum Logo":
+1. **The gate** (recommended): the icon's gate as a window in the app, with a sun that sinks by day.
+2. **The sun:** the ring becomes a full disc.
+3. **One line of colour** (picked, built): all stays black and thin, only the ring's line has the sun's gold and amber. The floor and the door while typing are that line, too.
+4. **Poster:** large fields of colour, large type.
+
+In the same round the notice stopped being a pill: "so round" didn't go with the menu. Four shapes, in `design/notice/` and on the canvas, page "Mitteilung":
+1. **Like a macOS notification** (recommended, built): 64 high, corners of 16, a larger ring where the icon would be. Buttons everywhere went from capsules to corners of 8 with it.
+2. **Button below:** always the same width, but it jumps in height at the end.
+3. **Edge:** hard corners, attached to the screen's edge.
+4. **A line instead of the ring:** flat, but without the one motif.
+
+And the icon went from dusk colours to orange with a cream sun, because it is mostly seen at 14 to 20 pixels (docs/research/2026-12-28-app-icon.md).
+
 ## The door while typing (2026-12-29)
 The owner's idea: whoever types to get out early pushes against a door that someone holds shut from the other side. Four drafts, in `design/door` and on the canvas, page "Tür beim Abtippen":
 1. **From the side** (picked, built): the ring becomes the person's head, the count becomes the floor, and the effort grows until there is no floor left.

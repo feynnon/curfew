@@ -21,7 +21,7 @@ PAIRS = [
     ("ink-dim", "ground", MARK),
 ]
 # The arc must stand out from its track, typed letters from the ones still to type.
-APART = [("ink", "track", MARK), ("ink", "ink-muted", 2.0)]
+APART = [("sun-high", "track", MARK), ("sun-low", "track", MARK), ("ink", "ink-muted", 2.0)]
 
 
 def camel(n):
@@ -69,7 +69,6 @@ def swift():
     o += ["}", "", "enum Measure {"]
     for fam in ("spacing", "radius", "stroke", "size"):
         for t in T[fam]["tokens"]:
-            if t["name"] == "radius-pill": continue  # SwiftUI has Capsule
             o += [f"    /// {t['usage']}", f"    static let {camel(t['name'])}: CGFloat = {g(num(t['value']))}"]
     o += ["}", "", "enum Motion {"]
     for t in T["motion"]["tokens"]:
@@ -98,6 +97,8 @@ def check():
             if re.search(r"Color\((white|red|hue|\.sRGB)|Color\.(gray|white|red|blue)|\.font\(\.(system|custom)", line) and "// not a token" not in line:
                 bad.append(f"{f.relative_to(ROOT)}:{n}: colour or font without a token: {line.strip()[:80]}")
         if f.name != "DuskView.swift" and "Ink.dusk" in f.read_text(): bad.append(f"{f.relative_to(ROOT)}: the dusk's colours belong to DuskView.swift only")
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            if "Ink.sun" in line and ".type(" in line: bad.append(f"{f.relative_to(ROOT)}:{n}: the sun's colours are for the ring's line, not for text")
     for b in bad: print("✗", b)
     return 1 if bad else 0
 
