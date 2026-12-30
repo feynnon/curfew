@@ -15,7 +15,7 @@ APP = pathlib.Path(os.environ.get("MOMBAN_APP", ROOT / "build/Momban.app"))
 RUN = pathlib.Path.home() / ".backstage/run"
 BACKSTAGE = pathlib.Path(os.environ.get("BACKSTAGE", pathlib.Path.home() / "PycharmProjects/backstage")) / "backstage"
 DAY = "2026-12-28"
-BASE = {"enabled": True, "start": "21:45", "end": "06:00", "words": 400, "freeMinutes": 30, "warnMinutes": 30,
+BASE = {"enabled": True, "start": "21:45", "end": "06:00", "words": 40, "freeMinutes": 30, "warnMinutes": 30,
         "extendMinutes": 5, "extendWindowMinutes": 5, "dimSeconds": 60, "pending": []}
 
 

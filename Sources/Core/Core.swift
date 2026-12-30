@@ -6,7 +6,7 @@ public struct Config: Codable, Equatable {
     public var enabled: Bool = true
     public var start: String = "21:45"      // Nachtruhe start, local time
     public var end: String = "06:00"        // Nachtruhe end
-    public var words: Int = 400             // words to type for an early unlock
+    public var words: Int = 40              // words to type for an early unlock
     public var freeMinutes: Int = 30        // free time after typing
     public var warnMinutes: Int = 30        // countdown pill shows this long before
     public var extendMinutes: Int = 5       // the once-per-evening extension

@@ -1,6 +1,6 @@
 # Momban
 
-A night lock for the Mac, driven by the CLI and agents. From 21:45 the screen goes black until 06:00; agents and everything else keep running, only you are put out. Getting out early means typing 400 words.
+A night lock for the Mac, driven by the CLI and agents. From 21:45 the screen goes black until 06:00; agents and everything else keep running, only you are put out. Getting out early means typing 40 words.
 
 ## The evening
 
@@ -10,7 +10,7 @@ A night lock for the Mac, driven by the CLI and agents. From 21:45 the screen go
 | 21:40 | The pill offers „+5 Minuten“, once per evening. |
 | 21:44 | The screen dims over the last minute. |
 | 21:45 | The dimmed screen goes black in 1.5 s: „Gute Nacht. Nachtruhe bis 06:00“ in a ring that fills over the night. Dock and menu bar hidden, app switching off. |
-| any time | Start typing: 400 words, then 30 minutes free, then it locks again. |
+| any time | Start typing: 40 words, then 30 minutes free, then it locks again. |
 | 23:30 | The screen is free again, for agents' night runs (`momban set bildschirm-frei 23:30`). LinkedIn's feed and YouTube stay closed. |
 | 06:00 | Everything is free again. |
 
@@ -36,7 +36,7 @@ The extension in `extension/` (LinkedIn feed budget, 1 h of YouTube a day, no Sh
 ```
 momban status [--json]
 momban set nachtruhe 21:45-06:00
-momban set words 400            # also: freeMinutes, warnMinutes, extendMinutes, dimSeconds, enabled
+momban set words 40             # also: freeMinutes, warnMinutes, extendMinutes, dimSeconds, enabled
 momban set youtube 45           # also: linkedin (feed minutes), linkedin-beitraege (feed posts)
 momban extend                   # +5 minutes
 momban lock                     # lock now, until 06:00

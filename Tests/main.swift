@@ -68,7 +68,7 @@ check(requestChange(&c, field: "start", value: "21:15", now: now) == .applied &&
 check(requestChange(&c, field: "start", value: "22:30", now: now) == .pending(now.addingTimeInterval(86400)) && c.start == "21:15", "later start waits 24h")
 check(requestChange(&c, field: "end", value: "07:00", now: now) == .applied, "later end applies")
 check(requestChange(&c, field: "end", value: "05:00", now: now) == .pending(now.addingTimeInterval(86400)), "earlier end waits")
-check(requestChange(&c, field: "words", value: "100", now: now) == .pending(now.addingTimeInterval(86400)), "fewer words waits")
+check(requestChange(&c, field: "words", value: "20", now: now) == .pending(now.addingTimeInterval(86400)), "fewer words waits")
 check(requestChange(&c, field: "words", value: "500", now: now) == .applied && c.words == 500, "more words applies")
 check(c.pending.allSatisfy { $0.field != "words" }, "tighter clears pending of same field")
 check(requestChange(&c, field: "enabled", value: "false", now: now) == .pending(now.addingTimeInterval(86400)), "disable waits")
@@ -102,7 +102,7 @@ check(runningNight(cn, State(), now: t("2026-12-29 00:30"), cal: cal)?.end == t(
 check(runningNight(cn, State(), now: t("2026-12-28 21:44"), cal: cal) == nil && runningNight(cn, State(), now: t("2026-12-29 06:00"), cal: cal) == nil, "no night before and after")
 var sn = State(); sn.manualLockStart = t("2026-12-28 20:00"); sn.extendedNight = "2026-12-28"
 check(runningNight(cn, sn, now: t("2026-12-28 20:30"), cal: cal)?.start == t("2026-12-28 20:00"), "locked by hand: the night began then")
-check(challengeWords(400).count == 400, "400 words")
+check(Config().words == 40 && challengeWords(40).count == 40, "40 words by default")
 
 // typing: in one go, a word ends with its last letter
 func type(_ keys: String, _ words: [String]) -> (done: Int, typed: String, wrong: Int) {

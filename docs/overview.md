@@ -45,7 +45,7 @@ There is no settings window. Blocks, rules, strict mode and history go through `
 ## Version 1 (the first case)
 
 - One block "Nachtruhe": daily 22:00 to 06:00, the whole screen, every display, every user.
-- Unlock: type 400 random German words (a typo means that word doesn't count, and paste is disabled). That gives 30 minutes free, then the lock returns.
+- Unlock: type 40 random German words (a typo means that word doesn't count, and paste is disabled). That gives 30 minutes free, then the lock returns.
 - Optional hard mode from 22:15: no way out until 06:00.
 - Holds up against: killing the lock, a restart, sleep, a second user, changing the clock, deleting the plist or binary, and agents.
 - CLI: `status`, `ls`, `block add/tighten`, `log`, `events`, `doctor`, `mcp`. Menu bar with status and the timeline.
