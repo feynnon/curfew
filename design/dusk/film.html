@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abenddämmerung</title>
+<style>
+@font-face{font-family:'Host Grotesk';src:url(data:font/ttf;base64,FONT) format('truetype');font-weight:300 800}
+:root{color-scheme:dark;--ground:#000;--ink:#ededed;--muted:#a0a0a0;--line:#3a3a3a;--track:#2b2b2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/24px 'Host Grotesk',system-ui,sans-serif;padding-bottom:140px}
+main{max-width:1720px;margin:0 auto;padding:48px 24px 0}
+h1{font-weight:300;font-size:clamp(34px,5vw,56px);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
+.lead{max-width:62ch;margin:0;color:var(--muted);font-size:18px;line-height:28px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px;margin-top:48px}
+figure{margin:0;min-width:0}
+figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-bottom:12px}
+h2{font-weight:400;font-size:22px;line-height:28px;margin:0}
+.tag{font-size:13px;line-height:18px;border:1px solid var(--line);border-radius:99px;padding:2px 12px}
+figure p{margin:12px 0 0;color:var(--muted);max-width:64ch}
+figure p b{color:var(--ink);font-weight:400}
+.stage{display:block;width:100%;aspect-ratio:16/10;position:relative;overflow:hidden;border:0;padding:0;background:#141414;color:inherit;font:inherit;cursor:zoom-in;outline:1px solid #262626}
+.stage>div{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+figure.big{position:fixed;inset:0 0 104px;z-index:5;background:#000;display:grid;place-items:center}
+figure.big figcaption,figure.big p{display:none}
+figure.big .stage{width:min(100vw,calc((100vh - 104px)*1.6));cursor:zoom-out;outline:0}
+.bar{position:fixed;z-index:6;left:0;right:0;bottom:0;background:#000;border-top:1px solid #262626;padding:14px 24px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 24px;align-items:center;min-height:104px}
+.bar button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;height:40px;padding:0 18px;cursor:pointer;white-space:nowrap}
+.bar button:hover{background:#1a1a1a}
+#play{background:var(--ink);color:#000;border-color:var(--ink);min-width:132px}
+.bar [aria-pressed=true]{background:#2b2b2b;border-color:#8a8a8a}
+.time{display:grid;gap:4px}
+#now{font-size:15px;line-height:20px}
+input[type=range]{width:100%;margin:0;accent-color:#ededed;height:20px}
+.marks{position:relative;height:28px}
+.marks button{position:absolute;transform:translateX(-50%);height:28px;padding:0 6px;border:0;font-size:13px;color:var(--muted)}
+.marks button:first-child{transform:none;padding-left:0}.marks button:last-child{transform:translateX(-100%);padding-right:0}
+.opts{display:flex;gap:8px}
+section{max-width:860px;margin-top:72px}
+section h2{margin-bottom:12px}
+section p{color:var(--muted);margin:0 0 12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;font-weight:400;padding:10px 16px 10px 0;border-bottom:1px solid #262626;vertical-align:top}
+th{color:var(--muted)}
+@media(max-width:860px){main{padding:32px 16px 0}.grid{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:auto 1fr;padding:12px 16px}.time{grid-column:1/-1;grid-row:1}.opts{justify-content:flex-end}body{padding-bottom:190px}figure.big{inset:0 0 168px}figure.big .stage{width:min(100vw,calc((100vh - 168px)*1.6))}.bar button{padding:0 14px}#play{min-width:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Abenddämmerung vor der Sperre</h1>
+<p class="lead">Vier Wege, wie es am Bildschirm Abend wird, bevor er schwarz ist. Hier läuft die halbe Stunde in 30 Sekunden, die letzte Minute etwas langsamer. Ein Klick auf ein Bild macht es groß.</p>
+<div class="grid" id="grid"></div>
+<section>
+<h2>Was darunter lesbar bleibt</h2>
+<p>Schwächster Kontrast in den oberen zwei Dritteln des Bildschirms, eine Minute vor der Sperre und ohne Warm. Ab 4,5 liest sich Text gut.</p>
+<div class="scroll"><table>
+<tr><th>Entwurf</th><th>schwarzer Text auf Weiß</th><th>grauer Text im Terminal</th><th>Farben der Arbeit</th></tr>
+TABLE
+</table></div>
+</section>
+<section>
+<h2>Zusammen mit Warm</h2>
+<p>Warm färbt um diese Zeit alles orange und nimmt dabei fast das ganze Blau weg. Violett wird darunter braun. Deshalb arbeitet die Dämmerung nur mit Rot und mit Dunkelheit: Das sieht mit und ohne Warm nach Abend aus. Der Knopf „Warm“ unten zeigt es. Läuft Warm bei dir gerade wirklich, lass ihn aus, sonst siehst du es doppelt.</p>
+</section>
+</main>
+<div class="bar">
+<button id="play">Abspielen</button>
+<div class="time"><div id="now" aria-live="off"></div><input id="seek" type="range" min="0" max="30" step="0.01" aria-label="Zeitpunkt"><div class="marks" id="marks"></div></div>
+<div class="opts"><button id="warm" aria-pressed="false">Warm</button><button id="dark" aria-pressed="false">Dunkle Fenster</button></div>
+</div>
+<script>SCENE</script>
+<script>
+const V = [
+  ['horizont', '1 · Horizont', 'Unten am Rand glimmt es rot, von oben kommt die Nacht. In der letzten Minute sinkt sie bis zum Horizont, zuletzt geht der rote Streifen aus.', 'Man merkt nicht, wann es anfängt. Die Mitte bleibt bis zur letzten Minute klar, nur das Dock bekommt Farbe ab.', true],
+  ['pille', '2 · Nur die Pille', 'Die Pille ist die Sonne: erst Ziegelrot, dann Weinrot, dann schwarz. Der Bildschirm bleibt unberührt und wird erst in der letzten Minute dunkel, wie heute.', 'Die leiseste. Ist die Pille weggeklickt, sieht man vom Abend nichts.'],
+  ['rotlicht', '3 · Rotes Licht', 'Ab zehn Minuten vorher legt sich ein gleichmäßiges Rot über alles und wird langsam dunkler.', 'Die röteste. Dafür stimmen zehn Minuten lang keine Farben mehr.'],
+  ['finsternis', '4 · Finsternis', 'In der Pille wird eine kleine Sonne verdeckt. In der letzten Minute zieht sich das Licht zu einem Kreis zusammen, und aus seinem Rand wird der Ring der Sperre.', 'Das stärkste Bild, aber eher eindrucksvoll als müde. Was am Rand liegt, ist schon 20 Sekunden vor der Sperre dunkel.'],
+]
+const el = id => document.getElementById(id), grid = el('grid'), stages = []
+for (const [v, name, what, trade, pick] of V) {
+  const f = document.createElement('figure')
+  f.innerHTML = `<figcaption><h2>${name}</h2>${pick ? '<span class="tag">Empfehlung</span>' : ''}</figcaption><button class="stage" aria-label="${name} groß ansehen"><div style="${Dusk.frame};position:absolute"><div class="u" style="display:contents"></div><div class="o" style="display:contents"></div></div></button><p>${what} <b>${trade}</b></p>`
+  grid.append(f)
+  const s = { v, f, btn: f.querySelector('.stage'), box: f.querySelector('.stage>div'), u: f.querySelector('.u'), o: f.querySelector('.o'), key: '' }
+  s.btn.onclick = () => big(s.f.classList.contains('big') ? null : s)
+  stages.push(s)
+}
+const opt = { warm: false, dark: false }
+let only = null, t = 21, playing = false, last = 0
+// 12 s for the first 25 minutes, 6 s down to one minute, 9 s for the last one, then real time
+const left = t => t < 12 ? 1800 - t / 12 * 1500 : t < 18 ? 300 - (t - 12) / 6 * 240 : t < 27 ? 60 - (t - 18) / 9 * 60 : 27 - t
+const words = L => L > 300 ? `noch ${Math.ceil(L / 60)} Minuten` : L > 60 ? `noch ${Math.floor(L / 60)} min ${Math.floor(L % 60)} s` : L > 0 ? `noch ${Math.ceil(L)} s` : 'gesperrt'
+function draw() {
+  const L = left(t)
+  for (const s of stages) {
+    if (only && only !== s) continue
+    const key = Math.ceil(L / 60) + '|' + (L > 0) + opt.dark
+    if (s.key !== key) { s.u.innerHTML = Dusk.under(L, opt); s.key = key }
+    s.o.innerHTML = Dusk.over(s.v, L, opt)
+  }
+  el('now').textContent = words(L); el('seek').value = t; el('seek').setAttribute('aria-valuetext', words(L))
+}
+function fit() { for (const s of stages) s.box.style.transform = `scale(${s.btn.clientWidth / 1440})` }
+function big(s) { stages.forEach(x => x.f.classList.toggle('big', x === s)); only = s; document.body.style.overflow = s ? 'hidden' : ''; fit(); draw() }
+function step(now) {
+  if (!playing) return
+  if (now - last >= 30) { t = Math.min(30, t + Math.min(.1, (now - last) / 1000)); last = now; draw() } // 30 pictures a second are plenty
+  if (t >= 30) return stop()
+  requestAnimationFrame(step)
+}
+function stop() { playing = false; el('play').textContent = t >= 30 ? 'Noch einmal' : 'Abspielen' }
+let started = false
+el('play').onclick = () => { if (playing) return stop(); if (!started || t >= 30) t = 0; started = true; playing = true; last = performance.now(); el('play').textContent = 'Anhalten'; requestAnimationFrame(step) }
+el('seek').oninput = e => { started = true; t = +e.target.value; stop(); draw() }
+for (const k of ['warm', 'dark']) el(k).onclick = () => { opt[k] = !opt[k]; el(k).setAttribute('aria-pressed', opt[k]); draw() }
+for (const [at, name] of [[0, '30 min'], [12, '5 min'], [18, '1 min'], [27, 'schwarz'], [30, '']]) { if (!name) continue; const b = document.createElement('button'); b.textContent = name; b.style.left = at / 30 * 100 + '%'; b.onclick = () => { started = true; t = at + (at === 27 ? .4 : .01); stop(); draw() }; el('marks').append(b) }
+el('marks').lastChild.style.transform = 'translateX(-50%)'
+addEventListener('keydown', e => { if (e.key === 'Escape') big(null) })
+addEventListener('resize', fit); new ResizeObserver(fit).observe(grid)
+fit(); draw()
+</script>
+</body>
+</html>
