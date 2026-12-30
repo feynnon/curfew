@@ -362,6 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 w.alphaValue = from // it takes keys and clicks from the first moment, only the black comes slowly
                 w.setFrame(s.frame, display: true)
                 w.onKey = { [weak self] e in
+                    if !kiosk { return true } // on the stage the words come from a file; a real key was meant for another app
                     self?.model.key(e.characters ?? "", isBackspace: e.keyCode == 51, isEscape: e.keyCode == 53)
                     return true
                 }
