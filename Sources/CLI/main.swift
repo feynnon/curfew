@@ -65,21 +65,22 @@ func browserLine(_ b: BrowserState, _ now: Date) -> String {
     let when = ago < 90 ? "gerade eben" : ago < 7200 ? "vor \(ago / 60) Minuten" : "zuletzt \(ddf.string(from: last))"
     return "Erweiterung verbunden (\(when))" + (b.problems.isEmpty ? "" : " · \(b.problems.count) Problem(e) mit Seiten-Umbau")
 }
-func chromeRunning() -> Bool {
-    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-x", "Google Chrome"]
-    p.standardOutput = FileHandle.nullDevice; try? p.run(); p.waitUntilExit(); return p.terminationStatus == 0
+/// Is a program with this end of its path running? Asked of the kernel: starting pgrep took ten times as long as all the rest.
+func running(_ path: String) -> Bool {
+    var pids = [pid_t](repeating: 0, count: max(0, Int(proc_listallpids(nil, 0))) + 64)
+    let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+    var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+    return pids.prefix(max(0, Int(n))).contains { proc_pidpath($0, &buffer, UInt32(buffer.count)) > 0 && String(cString: buffer).hasSuffix(path) }
 }
-
-func agentRunning() -> Bool {
-    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); p.arguments = ["-f", "Momban.app/Contents/MacOS/Momban"]
-    p.standardOutput = FileHandle.nullDevice; try? p.run(); p.waitUntilExit(); return p.terminationStatus == 0
-}
+func chromeRunning() -> Bool { running("/Google Chrome") }
+func agentRunning() -> Bool { running("/Momban.app/Contents/MacOS/Momban") }
 
 switch cmd {
 case "status":
     let (c, s) = load(); let now = Date()
     let (line, obj) = phaseInfo(c, s, now)
-    var o = obj; o["ok"] = true; o["nachtruhe"] = "\(c.start)-\(c.end)"; o["agent_running"] = agentRunning()
+    let app = agentRunning()
+    var o = obj; o["ok"] = true; o["nachtruhe"] = "\(c.start)-\(c.end)"; o["agent_running"] = app
     o["pending"] = c.pending.map { ["field": $0.field, "value": $0.value, "effective_at": iso.string(from: $0.effectiveAt)] }
     var text = "jetzt       \(line)\nnachtruhe   \(c.start)–\(c.end)\(c.enabled ? "" : " (aus)")" + (c.screenEnd.map { "\nbildschirm  gesperrt \(c.start)–\($0), danach frei (Nachtläufe der Agents); LinkedIn-Feed und YouTube bleiben bis \(c.end) zu" } ?? "") + "\nentsperren  \(c.words) Wörter tippen, dann \(c.freeMinutes) Minuten frei\nerinnerung  \(c.warnMinutes) Minuten vorher, +\(c.extendMinutes) Minuten einmal pro Abend"
     let b = store.loadBrowser(); let today = dayString(now)
@@ -100,7 +101,7 @@ case "status":
     for p in c.pending { text += "\nwartet      \(names[p.field] ?? p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
     let problems = store.problems(); o["problems"] = problems
     for p in problems { text += "\nachtung     " + p }
-    if !agentRunning() { text += "\nhinweis     Die Momban-App läuft nicht. `momban doctor` hilft." }
+    if !app { text += "\nhinweis     Die Momban-App läuft nicht. `momban doctor` hilft." }
     out(text, o)
 
 case "config":

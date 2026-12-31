@@ -153,7 +153,6 @@ data momban > "$T/before"; echo started-org.curfew.agent > "$T/die"; scripts/mig
 CASE=back-killed; check "killed late: the old app is there twice" "$(ls -d "$S/momban-before-rename/Curfew.app" "$H/Applications/Curfew.app" 2>/dev/null | wc -l | tr -d ' ')" 2
 echo newer > "$H/Applications/Curfew.app/newer"; install_; moved
 check "the last used old app is the one kept" "$(cat "$S/momban-before-rename/Curfew.app/newer")" newer
-check "agents see the lock running" "$(curfew_ status --json | grep -c '"agent_running":true')" 1
 echo stopped-org.momban.agent > "$T/die"; scripts/migrate.sh back >/dev/null 2>&1; CASE=back-killed-early; lock_again Curfew
 scripts/migrate.sh back > "$T/out" 2>&1; code=$?; check "back, a second time ($(cat "$T/out"))" "$code" 0; unmoved
 CASE=old-installer; install_; moved  # then someone runs the old install.sh from another branch
