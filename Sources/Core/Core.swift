@@ -283,8 +283,10 @@ public func phase(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .cur
     let start = min(lockStart(cfg, state, n), manualStart(state, n, cal) ?? .distantFuture)
     let screenOff = screenEndDate(cfg, n, cal) ?? n.end
     if now >= screenOff || start >= screenOff {
-        // Screen free again before the Nachtruhe ends; the next lock is tomorrow's.
-        guard let next = currentOrNextNight(cfg, now: n.end, cal: cal) else { return .off }
+        // Screen free again before the Nachtruhe ends; the next lock is tomorrow's, or the day after if the clocks skip tomorrow's.
+        var next = n
+        repeat { guard let m = currentOrNextNight(cfg, now: next.end, cal: cal) else { return .off }; next = m }
+        while lockStart(cfg, state, next) >= screenEndDate(cfg, next, cal) ?? next.end && next.end.timeIntervalSince(now) < 4 * 86400
         return .free(lockAt: lockStart(cfg, state, next), warn: false)
     }
     if now < start {
@@ -428,7 +430,7 @@ struct Fields {
     static func date(_ v: Any) -> Date? { (v as? String).flatMap { iso.date(from: $0) } }
     static func string(_ v: Any) -> String? { v as? String }
     static func bool(_ v: Any) -> Bool? { CFGetTypeID(v as CFTypeRef) == CFBooleanGetTypeID() ? v as? Bool : nil }
-    static func int(_ v: Any) -> Int? { bool(v) != nil || v is String ? nil : (v as? Double).flatMap { Int(exactly: $0) } }
+    static func int(_ v: Any) -> Int? { bool(v) == nil ? v as? Int : nil }
     /// A setting as `momban set` would take it.
     static func setting(_ f: String, _ v: Any) -> String? {
         let text = timeFields.contains(f) ? string(v) : f == "enabled" ? bool(v).map(String.init) : int(v).map(String.init)
