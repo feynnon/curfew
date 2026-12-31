@@ -46,7 +46,9 @@ momban log | doctor | config
 
 Refused changes exit with code 3, invalid ones (such as 0 words, more than a day of minutes, or a free screen outside the night) with 2.
 
-If a file in the data folder is damaged, only its bad values are lost, and the ones from the last save (`*.copy.json`) take their place. `momban status` and `momban doctor` say so; the damaged file stays beside the new one.
+If a file in the data folder is damaged, only its bad values are lost, and the ones from the last save (`*.copy.json`) take their place. `momban status` and `momban doctor` say so; the damaged file stays beside the new one. A number larger than Momban allows counts as the largest one.
+
+Typing the words frees the screen even if nothing can be saved, for example on a full disk; after a restart that is forgotten.
 
 ## Build and install
 

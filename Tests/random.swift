@@ -194,6 +194,44 @@ final class RandomTests {
         }
     }
 
+    // MARK: Saving fails
+
+    /// Whoever typed the words gets the free minutes, also when nothing can be saved, and then it locks again.
+    func unsaved() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("momban-full-\(UUID().uuidString)"), store = Store(dir: dir)
+        func writable(_ on: Bool) { try! FileManager.default.setAttributes([.posixPermissions: on ? 0o755 : 0o555], ofItemAtPath: dir.path) }
+        defer { writable(true); try? FileManager.default.removeItem(at: dir) }
+        var cal = Calendar(identifier: .gregorian), typed = 0, again = 0
+        for _ in 0..<(150 * rounds) {
+            cal.timeZone = TimeZone(identifier: dice.pick(zones))!
+            var c = config(); c.freeMinutes = dice.int(1...120)
+            var now = moment(cal.timeZone), before = State()
+            if case .free(let at, _) = phase(c, before, now: now, cal: cal) { now = at }
+            guard case .locked(let end) = phase(c, before, now: now, cal: cal) else { continue }
+            now += Double(dice.int(0...Int(end.timeIntervalSince(now) - 1)))
+            if dice.chance(50) { _ = lockNow(c, &before, now: now, cal: cal) }
+            func what() -> String { "\(c.start)-\(c.end), screen \(c.screenEnd ?? "-"), \(c.freeMinutes) minutes free, typed at \(ISO8601DateFormatter().string(from: now)) in \(cal.timeZone.identifier)" }
+            try! store.save(before)
+            before = store.loadState() // whole seconds
+            writable(false); defer { writable(true) }
+            var app = Pressed(), s = app.state(store)
+            func locked(_ at: Date) -> Bool { if case .locked = phase(c, app.state(store), now: at, cal: cal) { return true }; return false }
+            rule(locked(now), "locked before the words are typed", what())
+            earlyUnlock(c, &s, now: now); app.save(s, store); typed += 1
+            rule(store.loadState() == before, "this test can't save", what())
+            let relock = now.addingTimeInterval(Double(c.freeMinutes) * 60)
+            for at in [now, now.addingTimeInterval(relock.timeIntervalSince(now) * Double(dice.int(1...99)) / 100), relock.addingTimeInterval(-1)] {
+                rule(!locked(at), "the words open the lock, also when nothing can be saved", what() + ", at \(at)")
+            }
+            if relock < end { again += 1; rule(locked(relock), "and it locks again after the free minutes", what()) }
+            writable(true)
+            now += 1; guard now < end else { continue }
+            _ = lockNow(c, &before, now: now, cal: cal); try! store.save(before)
+            rule(locked(now), "a lock from somewhere else counts", what())
+        }
+        rule(typed > 100 * rounds && again > 50 * rounds, "enough nights were opened", "\(typed), \(again)")
+    }
+
     // MARK: Chrome
 
     func chrome() {
@@ -267,7 +305,7 @@ func randomInputs(seed: Int, rounds: Int) {
     for s in [SIGTRAP, SIGILL, SIGABRT, SIGSEGV] { signal(s) { n in // a crash says what it was trying
         let head = "FAIL the program stopped while trying "; write(1, head, strlen(head)); write(1, trying!, strlen(trying!)); write(1, "\n", 1); _exit(1) } }
     let r = RandomTests(seed: seed, rounds: rounds)
-    let parts: [(String, (RandomTests) -> Void)] = [("times", { $0.times() }), ("settings", { $0.settings() }), ("files", { $0.files() }), ("Chrome", { $0.chrome() }), ("typing", { $0.typing() })]
+    let parts: [(String, (RandomTests) -> Void)] = [("times", { $0.times() }), ("settings", { $0.settings() }), ("files", { $0.files() }), ("unsaved", { $0.unsaved() }), ("Chrome", { $0.chrome() }), ("typing", { $0.typing() })]
     for (name, run) in parts { let t = Date(); run(r); if verbose { print("  random \(name): \(String(format: "%.1f", Date().timeIntervalSince(t))) s") } }
     for s in [SIGTRAP, SIGILL, SIGABRT, SIGSEGV] { signal(s, SIG_DFL) }
     print("random inputs: seed \(seed), \(rounds) round(s) in \(String(format: "%.1f", Date().timeIntervalSince(began))) s")

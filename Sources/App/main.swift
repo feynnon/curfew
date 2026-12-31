@@ -29,6 +29,7 @@ let dayTime: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identi
 final class Model: ObservableObject {
     let store = Store()
     let clock: Clock
+    var pressed = Pressed()                     // also what couldn't be saved
     var copied = false                          // the files have their copy, see Store.keepCopies
     @Published var phase: Phase = .off
     @Published var displayPhase: Phase = .off   // what the pill shows (differs during the start-up grace)
@@ -63,8 +64,7 @@ final class Model: ObservableObject {
     func tick() {
         now = clock.now()
         store.withLock {
-            var c = store.loadConfig(); let s = store.loadState()
-            if applyDuePending(&c, state: s, now: now) { try? store.save(c); store.log("pending_applied") }
+            let s = pressed.state(store), c = store.currentConfig(s, now: now)
             if c != cfg || s != state || !copied { store.keepCopies(); copied = true }
             if c != cfg { cfg = c }
             if s != state { state = s }
@@ -103,17 +103,17 @@ final class Model: ObservableObject {
         typed = ""; index += 1; door.word(index, of: words.count)
         if index < words.count { announce(spokenWord) }
         if index >= words.count {
-            store.withLock { var s = store.loadState(); earlyUnlock(cfg, &s, now: clock.now()); try? store.save(s); state = s }
+            store.withLock { var s = pressed.state(store); earlyUnlock(cfg, &s, now: clock.now()); pressed.save(s, store) }
             store.log("early_unlock", ["words": String(words.count)])
             tick()
         }
     }
     func doExtend() {
-        store.withLock { var s = store.loadState(); if case .ok = extend(cfg, &s, now: clock.now()) { try? store.save(s); store.log("extend") } }
+        store.withLock { var s = pressed.state(store); if case .ok = extend(cfg, &s, now: clock.now()) { pressed.save(s, store); store.log("extend") } }
         tick()
     }
     func doLockNow() {
-        store.withLock { var s = store.loadState(); _ = lockNow(cfg, &s, now: clock.now()); try? store.save(s); store.log("lock_now") }
+        store.withLock { var s = pressed.state(store); _ = lockNow(cfg, &s, now: clock.now()); pressed.save(s, store); store.log("lock_now") }
         tick()
     }
     var canExtend: Bool {

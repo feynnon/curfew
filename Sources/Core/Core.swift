@@ -407,6 +407,21 @@ public struct Store {
     }
 }
 
+/// The state as the running app knows it: state.json, and what was pressed or typed when that couldn't be saved (disk
+/// full, folder read-only). It holds until somebody else saves or the app restarts, so nobody types the words for nothing.
+public struct Pressed {
+    private var unsaved: (over: State, state: State)?
+    public init() {}
+    public mutating func state(_ store: Store) -> State {
+        let saved = store.loadState()
+        if let u = unsaved, u.over == saved { return u.state }
+        unsaved = nil; return saved
+    }
+    public mutating func save(_ s: State, _ store: Store) {
+        do { try store.save(s); unsaved = nil } catch { unsaved = (store.loadState(), s) }
+    }
+}
+
 // MARK: - Reading a file that may be damaged
 
 /// One of our files, read field by field: a bad value costs only itself. In its place comes the one from the copy of the
