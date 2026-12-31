@@ -178,7 +178,8 @@ final class RandomTests {
             for f in settableFields where !hurt.contains(f) { rule(c.get(f) == good.get(f) || f == "screenEnd", "good values survive", "\(f) in \(json(o))") }
             for f in settableFields where f != "screenEnd" {
                 rule(c.get(f) == "" || valid(f, c.get(f)!) != nil, "only valid values get in", "\(f) in \(json(o))")
-                if Fields.setting(f, o[f] ?? NSNull()) == nil { rule(c.get(f) == good.get(f), "a bad or missing value is what it was", "\(f) in \(json(o))") }
+                if let most = ranges[f]?.upperBound, let n = Fields.int(o[f] ?? NSNull()), n > most { rule(c.get(f) == String(most), "a number too large counts as the largest", "\(f) in \(json(o))") }
+                else if Fields.setting(f, o[f] ?? NSNull()) == nil { rule(c.get(f) == good.get(f), "a bad or missing value is what it was", "\(f) in \(json(o))") }
             }
             for f in settableFields { if let n = Int(c.get(f) ?? "") { rule((f == "words" ? 1 : 0)...86_400 ~= n, "no number is below nothing or more than a day", "\(f) in \(json(o))") } }
             rule(c.pending.allSatisfy { valid($0.field, $0.value) != nil }, "only valid changes wait", json(o))

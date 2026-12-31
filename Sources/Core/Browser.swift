@@ -75,16 +75,15 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
 
     let (cfg, state) = store.withLock { () -> (Config, State) in
         var c = store.loadConfig(); let s = store.loadState()
-        var changed = applyDuePending(&c, state: s, now: now, cal: cal)
+        var changed = applyDuePending(&c, state: s, now: now, cal: cal), adopted: [String: String] = [:]
 
         if type == "sync" {
             // First contact: adopt the extension's own limits, so nothing gets looser by connecting.
             let local = req["limits"] as? [String: Any] ?? [:]
-            var adopted: [String: String] = [:]
             for f in browserFields where c.get(f.cfg) == "" {
                 if let v = int(local[f.ext]), let limit = valid(f.cfg, String(min(v, 1440))) { c.setRaw(f.cfg, limit); adopted[f.cfg] = limit }
             }
-            if !adopted.isEmpty { changed = true; store.log("browser_limits_adopted", adopted) }
+            if !adopted.isEmpty { changed = true }
 
             var b = store.loadBrowser()
             let first = b.lastSync == nil
@@ -109,24 +108,27 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
             b.linkedinPaused = li["paused"] as? Bool ?? false
             usage = ["day": b.day ?? "", "youtubeUsedMs": b.youtubeUsedMs, "linkedinUsedMs": b.linkedinUsedMs, "linkedinPosts": b.linkedinPosts]
             b.problems = req["problems"] as? [String] ?? []
-            try? store.save(b)
-            if first { store.log("browser_connected", ["version": b.version ?? "?"]) }
+            if (try? store.save(b)) != nil, first { store.log("browser_connected", ["version": b.version ?? "?"]) }
         } else if type == "set" {
             let extField = req["field"] as? String ?? ""
             let value = int(req["value"]).map(String.init) ?? ""
             if let f = browserFields.first(where: { $0.ext == extField || $0.cfg == extField }) {
-                let r = requestChange(&c, field: f.cfg, value: value, now: now)
+                let before = c, r = requestChange(&c, field: f.cfg, value: value, now: now)
                 switch r {
-                case .applied: setResult = ["result": "applied"]; changed = true; store.log("set", [f.cfg: value, "via": "chrome"])
-                case .unchanged: setResult = ["result": "unchanged"]; changed = true
-                case .pending(let at): setResult = ["result": "pending", "effective_at": iso.string(from: at)]; changed = true; store.log("set", [f.cfg: value, "via": "chrome"])
+                case .applied: setResult = ["result": "applied"]
+                case .unchanged: setResult = ["result": "unchanged"]
+                case .pending(let at): setResult = ["result": "pending", "effective_at": iso.string(from: at)]
                 case .invalid(let m): setResult = ["result": "invalid", "message": m]
+                }
+                if c != before {
+                    do { try store.save(c); changed = false; if r != .unchanged { store.log("set", [f.cfg: value, "via": "chrome"]) } }
+                    catch { c = before; setResult = ["result": "error", "message": "Nicht gespeichert: \(error.localizedDescription)"] }
                 }
             } else {
                 setResult = ["result": "invalid", "message": "Unbekannte Einstellung: \(extField)"]
             }
         }
-        if changed { try? store.save(c) }
+        if changed, (try? store.save(c)) != nil, !adopted.isEmpty { store.log("browser_limits_adopted", adopted) }
         return (c, s)
     }
 

@@ -51,9 +51,8 @@ func phaseInfo(_ c: Config, _ s: State, _ now: Date) -> (String, [String: Any]) 
 
 func load() -> (Config, State) {
     store.withLock {
-        var c = store.loadConfig(); let s = store.loadState()
-        if applyDuePending(&c, state: s, now: Date()) { try? store.save(c); store.log("pending_applied") }
-        return (c, s)
+        let s = store.loadState()
+        return (store.currentConfig(s, now: Date()), s)
     }
 }
 

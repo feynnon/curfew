@@ -354,20 +354,32 @@ public struct Store {
     public func loadState() -> State { readState().value }
     public func save(_ c: Config) throws { try write(Store.enc.encode(c), configURL, damaged: !readConfig().problems.isEmpty) }
     public func save(_ s: State) throws { try write(Store.enc.encode(s), stateURL, damaged: !readState().problems.isEmpty) }
+    /// The settings, with the waiting changes that are due.
+    public func currentConfig(_ s: State, now: Date) -> Config {
+        var c = loadConfig()
+        if applyDuePending(&c, state: s, now: now), (try? save(c)) != nil { log("pending_applied") }
+        return c
+    }
     /// What is wrong with the files, in plain words. Empty: nothing.
     public func problems() -> [String] { readConfig().problems + readState().problems }
 
     /// A file that was damaged stays beside the new one, and every file has a copy, for the day it gets damaged.
     func write(_ d: Data, _ u: URL, damaged: Bool = false, copy: Bool = true) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        if damaged, FileManager.default.fileExists(atPath: u.path) {
-            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
-            let aside = u.deletingPathExtension().appendingPathExtension("damaged-\(f.string(from: Date())).json")
-            if let old = try? Data(contentsOf: u) { try old.write(to: aside, options: .atomic) } else { try FileManager.default.moveItem(at: u, to: aside) } // not even readable
-            log("file_damaged", ["file": u.lastPathComponent, "kept_as": aside.lastPathComponent])
-        }
+        let aside = damaged && FileManager.default.fileExists(atPath: u.path) ? try setAside(u) : nil
         try d.write(to: u, options: .atomic)
-        if copy { try d.write(to: copyURL(u), options: .atomic) }
+        if let aside { log("file_damaged", ["file": u.lastPathComponent, "kept_as": aside]) }
+        if copy { try? d.write(to: copyURL(u), options: .atomic) } // the file itself is saved, and that is what counts
+    }
+    /// Keeps a damaged file under another name, each content once: while the file can't be replaced, the app tries again and again.
+    private func setAside(_ u: URL) throws -> String {
+        let old = try? Data(contentsOf: u), prefix = u.deletingPathExtension().lastPathComponent + ".damaged-"
+        let kept = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix(prefix) }
+        if let old, let same = kept.first(where: { (try? Data(contentsOf: dir.appendingPathComponent($0))) == old }) { return same }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let name = prefix + f.string(from: Date()) + ".json", aside = dir.appendingPathComponent(name)
+        if let old { try old.write(to: aside, options: .atomic) } else { try FileManager.default.moveItem(at: u, to: aside) } // not even readable
+        return name
     }
     func copyURL(_ u: URL) -> URL { u.deletingPathExtension().appendingPathExtension("copy.json") }
 
@@ -445,7 +457,13 @@ extension Store {
     static func config(_ from: Fields) -> (value: Config, problems: [String]) {
         var c = Config(), f = from
         // Without `screenEnd` the screen is locked until the end, which is stricter: that may be missing.
-        for s in settableFields { if let v = f.read(s, needed: s != "screenEnd", { Fields.setting(s, $0) }) { c.setRaw(s, v) } }
+        for s in settableFields {
+            // Larger than it may be today: an older version took it. The most that goes is closer to it than any other value.
+            if let most = ranges[s]?.upperBound, let n = f.main?[s].flatMap(Fields.int), n > most {
+                f.main?[s] = most; f.problems.append("\(f.name): \(s) ist \(n), mehr als \(most) geht nicht. Es gilt \(most).")
+            }
+            if let v = f.read(s, needed: s != "screenEnd", { Fields.setting(s, $0) }) { c.setRaw(s, v) }
+        }
         var lost = false
         let waiting: [Config.Pending]? = f.read("pending") { v in
             guard let list = v as? [Any] else { return nil }

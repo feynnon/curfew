@@ -266,6 +266,34 @@ try! fs.save(fst); put("}", "state.json")
 check(fs.loadState() == fst, "a used +5 and a lock by hand survive a damaged state file")
 put(#"{"day": "2026-12-28", "youtubeUsedMs": 5, "linkedinUsedMs": "x", "linkedinPosts": -3, "linkedinPaused": 1}"#, "browser.json")
 check({ let b = fs.loadBrowser(); return b.day == "2026-12-28" && b.youtubeUsedMs == 5 && b.linkedinUsedMs == 0 && b.linkedinPosts == 0 && !b.linkedinPaused }(), "the browser's file, field by field")
+
+// a number larger than it may be today: the most that goes, not what is on the disk from before or the default
+put(#"{"enabled": true, "start": "20:00", "end": "06:00", "words": 20000, "youtubeMinutes": 5000}"#)
+check(fs.loadConfig().words == 10_000 && fs.loadConfig().youtubeMinutes == 1440 && fs.problems().filter { $0.contains("mehr als") }.count == 2, "a number too large counts as the largest: \(fs.problems())")
+
+// a file that can't be replaced: tried again and again, set aside once and told once
+func events(_ name: String) -> Int { ((try? String(contentsOf: fs.eventsURL, encoding: .utf8)) ?? "").components(separatedBy: "\"\(name)\"").count - 1 }
+func fixed(_ on: Bool, _ file: String) { try! FileManager.default.setAttributes([.immutable: on], ofItemAtPath: fdir.appendingPathComponent(file).path) }
+let stuckText = #"{"enabled": true, "start": "20:00", "end": "06:00", "words": 300, "warnMinutes": "x", "pending": [{"field": "words", "value": "5", "effectiveAt": "2026-12-28T10:00:00Z"}]}"#
+put(stuckText); fixed(true, "config.json")
+let (asideBefore, toldBefore) = (files("damaged").count, events("file_damaged"))
+for i in 0..<20 { check(fs.currentConfig(State(), now: t("2026-12-28 14:00") + Double(i)).words == 5, "a due change counts, also unsaved") }
+check(files("damaged").count == asideBefore + 1 && events("file_damaged") == toldBefore && events("pending_applied") == 0, "a file that can't be replaced is set aside once, and nothing is told as done")
+fixed(false, "config.json")
+for i in 0..<3 { _ = fs.currentConfig(State(), now: t("2026-12-28 14:01") + Double(i)) }
+check(files("damaged").count == asideBefore + 1 && events("file_damaged") == toldBefore + 1 && events("pending_applied") == 1 && fs.loadConfig().words == 5 && fs.problems().allSatisfy { !$0.contains("config.json") }, "once it can be, it is saved and told once")
+
+// Chrome hears when a change wasn't saved, with the word its popup knows
+fc = Config(); fc.youtubeMinutes = 60; try! fs.save(fc); fixed(true, "config.json")
+r = handleHostMessage(["type": "set", "field": "ytMaxMinutes", "value": 30], store: fs, now: t("2026-12-28 15:00"), cal: cal)
+check((r["set"] as? [String: Any])?["result"] as? String == "error" && (r["limits"] as? [String: Int])?["ytMaxMinutes"] == 60, "a change that wasn't saved is an error in Chrome")
+fixed(false, "config.json")
+
+// the copy is a help, not a condition
+try! FileManager.default.removeItem(at: fdir.appendingPathComponent("config.copy.json"))
+try! FileManager.default.createDirectory(at: fdir.appendingPathComponent("config.copy.json"), withIntermediateDirectories: false)
+fc.words = 400
+check((try? fs.save(fc)) != nil && fs.loadConfig() == fc, "saved is saved, also without the copy")
 try? FileManager.default.removeItem(at: fdir)
 
 // a program that runs, and one that was replaced while it runs
