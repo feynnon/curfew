@@ -105,6 +105,18 @@ check(compare(field: "start", old: "00:30", new: "23:30") == .tighter, "start be
 var ce2 = Config(); ce2.start = "13:30"; ce2.end = "13:00"
 check(requestChange(&ce2, field: "start", value: "13:00", now: now) == .pending(now.addingTimeInterval(86400)) && ce2.start == "13:30", "no night at all always waits 24 hours")
 
+// the screen can only be free at a time in the night, or in the one that waits
+func times(_ s: String, _ e: String, _ se: String? = nil, _ waiting: [(String, String)] = []) -> Config {
+    var c = Config(); c.start = s; c.end = e; c.screenEnd = se
+    c.pending = waiting.enumerated().map { .init(field: $1.0, value: $1.1, effectiveAt: now.addingTimeInterval(Double($0 + 1) * 3600)) }
+    return c
+}
+func screenFree(_ v: String, _ c: Config) -> SetResult { var c = c; return requestChange(&c, field: "screenEnd", value: v, now: now) }
+for v in ["21:00", "21:45", "08:00"] { if case .invalid = screenFree(v, times("21:45", "06:00", "23:30")) {} else { check(false, "\(v) is not in the night") } }
+check(screenFree("06:00", times("21:45", "06:00", "23:30")) == .applied, "locked until the end again")
+check(screenFree("23:30", times("21:45", "06:00")) == .pending(now.addingTimeInterval(86400)), "free earlier waits")
+check(screenFree("07:00", times("21:45", "06:00", "23:30", [("end", "08:00")])) == .applied, "a time in the night that waits")
+
 // pending applies only when free
 var cp = Config(); _ = requestChange(&cp, field: "start", value: "22:30", now: t("2026-12-27 22:00"))
 check(!applyDuePending(&cp, state: State(), now: t("2026-12-28 23:00"), cal: cal), "not applied while locked")

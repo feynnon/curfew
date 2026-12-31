@@ -99,6 +99,12 @@ extension Config {
         return [c] + pending.sorted { $0.effectiveAt < $1.effectiveAt }.map { p in if p.field != field { c.setRaw(p.field, p.value) }; return c }
     }
     var hasNight: Bool { parseHM(start) != parseHM(end) }
+    /// Is this time after the start and not after the end?
+    func contains(_ time: String) -> Bool {
+        guard let s = parseHM(start), let e = parseHM(end), let t = parseHM(time) else { return false }
+        let into = (t - s + 1440) % 1440
+        return into > 0 && into <= (e - s + 1440) % 1440
+    }
 }
 /// Would there be no night any more, now or when a waiting change lands, although there is one today? That always waits.
 func endsNights(_ cfg: Config, field: String, value: String) -> Bool {
@@ -158,6 +164,10 @@ public enum SetResult: Equatable {
 public func requestChange(_ cfg: inout Config, field: String, value: String, now: Date) -> SetResult {
     guard settableFields.contains(field), let old = cfg.get(field) else { return .invalid("Unbekannte Einstellung: \(field)") }
     guard let value = valid(field, value), var kind = compare(field: field, old: old, new: value) else { return .invalid("Ungültiger Wert für \(field): \(value)") }
+    // Outside the night it would mean nothing, and the screen would stay locked until the end.
+    if field == "screenEnd", value != old, !cfg.steps().contains(where: { $0.contains(value) }) {
+        return .invalid("\(value) liegt nicht in der Nachtruhe (\(cfg.start)–\(cfg.end)).")
+    }
     if endsNights(cfg, field: field, value: value) { kind = .looser }
     switch kind {
     case .same:
