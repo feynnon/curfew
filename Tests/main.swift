@@ -62,6 +62,30 @@ for pressed in ["2026-12-28 21:46", "2026-12-28 22:30", "2026-12-29 05:59"] {
 st = State(); _ = lockNow(cfg, &st, now: t("2026-12-29 06:00"), cal: cal)
 check(phase(cfg, st, now: t("2026-12-29 12:00"), cal: cal) == .locked(until: t("2026-12-30 06:00")), "locked by hand right after a night: counts for the next one")
 
+// what is pressed belongs to one night, also when that night moves or gets longer afterwards
+var cm = Config(), sm = State()
+_ = lockNow(cm, &sm, now: t("2026-12-29 06:00"), cal: cal); cm.end = "07:00"
+check(phase(cm, sm, now: t("2026-12-29 07:00"), cal: cal) == .locked(until: t("2026-12-30 07:00")), "the night before gets longer: still locked by hand")
+_ = lockNow(cm, &sm, now: t("2026-12-29 06:30"), cal: cal)
+check(phase(cm, sm, now: t("2026-12-29 12:00"), cal: cal) == .locked(until: t("2026-12-30 07:00")), "pressed again: not shorter")
+cm = Config(); sm = State(); _ = lockNow(cm, &sm, now: t("2026-12-29 05:59"), cal: cal); cm.end = "05:00"
+check(phase(cm, sm, now: t("2026-12-29 12:00"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "the next night ends earlier: the day stays free")
+cm = Config(); cm.start = "00:02"; sm = State()
+check(extend(cm, &sm, now: t("2026-12-28 23:58"), cal: cal) == .ok(t("2026-12-29 00:07")), "+5 before a night after midnight")
+cm.start = "23:59"
+check(extend(cm, &sm, now: t("2026-12-28 23:58"), cal: cal) == .used, "the night moves across midnight: its +5 is still used")
+check(phase(cm, sm, now: t("2026-12-29 23:59"), cal: cal) == .locked(until: t("2026-12-30 06:00")), "and the next night hasn't used it")
+cm = Config(); cm.start = "21:45"; cm.end = "21:45"
+check(phase(cm, State(), now: t("2026-12-28 22:00"), cal: cal) == .off, "two equal times are no night, not one without an end")
+// an older file knows only the day and the moment
+sm = State(); sm.manualLockStart = t("2026-12-28 20:00"); sm.extendedNight = "2026-12-28"
+check(phase(Config(), sm, now: t("2026-12-28 20:30"), cal: cal) == .locked(until: t("2026-12-29 06:00")) && phase(Config(), sm, now: t("2026-12-29 07:00"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "older state file: locked by hand")
+sm.manualLockStart = nil
+check(phase(Config(), sm, now: t("2026-12-28 21:47"), cal: cal) == .free(lockAt: t("2026-12-28 21:50"), warn: true), "older state file: +5")
+// the announced time is true, also when the +5 reaches past the time the screen is free
+cm = Config(); cm.screenEnd = "21:48"; sm = State(); _ = extend(cm, &sm, now: t("2026-12-28 21:41"), cal: cal)
+check(phase(cm, sm, now: t("2026-12-28 21:46"), cal: cal) == .free(lockAt: t("2026-12-29 21:45"), warn: false), "no lock tonight, none announced")
+
 // ratchet
 var c = Config(); let now = t("2026-12-28 14:30")
 check(requestChange(&c, field: "start", value: "21:15", now: now) == .applied && c.start == "21:15", "earlier start applies now")
@@ -77,6 +101,9 @@ check(requestChange(&c, field: "start", value: "25:00", now: now) == .invalid("U
 check(requestChange(&c, field: "nope", value: "1", now: now) == .invalid("Unbekannte Einstellung: nope"), "unknown field")
 check(compare(field: "start", old: "23:30", new: "00:30") == .looser, "start across midnight is later")
 check(compare(field: "start", old: "00:30", new: "23:30") == .tighter, "start before midnight is earlier")
+
+var ce2 = Config(); ce2.start = "13:30"; ce2.end = "13:00"
+check(requestChange(&ce2, field: "start", value: "13:00", now: now) == .pending(now.addingTimeInterval(86400)) && ce2.start == "13:30", "no night at all always waits 24 hours")
 
 // pending applies only when free
 var cp = Config(); _ = requestChange(&cp, field: "start", value: "22:30", now: t("2026-12-27 22:00"))

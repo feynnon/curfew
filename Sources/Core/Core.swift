@@ -92,6 +92,20 @@ public func compare(field: String, old: String, new: String) -> Strictness? {
     }
 }
 
+extension Config {
+    /// These settings from today on, step by step as the waiting changes land.
+    func steps(without field: String? = nil) -> [Config] {
+        var c = self
+        return [c] + pending.sorted { $0.effectiveAt < $1.effectiveAt }.map { p in if p.field != field { c.setRaw(p.field, p.value) }; return c }
+    }
+    var hasNight: Bool { parseHM(start) != parseHM(end) }
+}
+/// Would there be no night any more, now or when a waiting change lands, although there is one today? That always waits.
+func endsNights(_ cfg: Config, field: String, value: String) -> Bool {
+    var new = cfg; new.setRaw(field, value)
+    return zip(cfg.steps(), new.steps(without: field)).contains { $0.hasNight && !$1.hasNight }
+}
+
 public let settableFields = ["start", "end", "words", "freeMinutes", "warnMinutes", "extendMinutes", "extendWindowMinutes", "dimSeconds", "enabled", "screenEnd", "youtubeMinutes", "linkedinMinutes", "linkedinPosts"]
 
 extension Config {
@@ -143,7 +157,8 @@ public enum SetResult: Equatable {
 /// The ratchet. Stricter applies now; looser waits 24 h (and never lands inside a running block).
 public func requestChange(_ cfg: inout Config, field: String, value: String, now: Date) -> SetResult {
     guard settableFields.contains(field), let old = cfg.get(field) else { return .invalid("Unbekannte Einstellung: \(field)") }
-    guard let value = valid(field, value), let kind = compare(field: field, old: old, new: value) else { return .invalid("Ungültiger Wert für \(field): \(value)") }
+    guard let value = valid(field, value), var kind = compare(field: field, old: old, new: value) else { return .invalid("Ungültiger Wert für \(field): \(value)") }
+    if endsNights(cfg, field: field, value: value) { kind = .looser }
     switch kind {
     case .same:
         cfg.pending.removeAll { $0.field == field }
@@ -154,7 +169,7 @@ public func requestChange(_ cfg: inout Config, field: String, value: String, now
         return .applied
     case .looser:
         let at = now.addingTimeInterval(looseningDelay)
-        cfg.pending.removeAll { $0.field == field }
+        if !endsNights(cfg, field: field, value: old) { cfg.pending.removeAll { $0.field == field } }
         cfg.pending.append(.init(field: field, value: value, effectiveAt: at))
         return .pending(at)
     }
@@ -178,7 +193,9 @@ public func applyDuePending(_ cfg: inout Config, state: State, now: Date, cal: C
 public struct State: Codable, Hashable {
     public var unlockUntil: Date? = nil       // early unlock: free until
     public var extendedNight: String? = nil   // night key that used its +5
+    public var extendedEnd: Date? = nil       // when that night ended, as it was then
     public var manualLockStart: Date? = nil   // "Jetzt sperren": block started early
+    public var manualLockEnd: Date? = nil     // when the night it was pressed for ended, as it was then
     public init() {}
 }
 
@@ -204,15 +221,14 @@ func at(_ minutes: Int, on day: Date, _ cal: Calendar) -> Date {
     return cal.timeZone.nextDaylightSavingTimeTransition(after: d.addingTimeInterval(-4 * 3600)) ?? d
 }
 
-/// The night that is running now, or else the next one.
+/// The night that is running now, or else the next one. Two equal times are no night. One that lies in the hour the
+/// clocks skip begins and ends in the same moment.
 public func currentOrNextNight(_ cfg: Config, now: Date, cal: Calendar = .current) -> Night? {
-    guard let s = parseHM(cfg.start), let e = parseHM(cfg.end) else { return nil }
+    guard let s = parseHM(cfg.start), let e = parseHM(cfg.end), s != e else { return nil }
     let today = cal.startOfDay(for: now)
     for offset in -1...1 {
         let day = cal.date(byAdding: .day, value: offset, to: today)!
-        let start = at(s, on: day, cal)
-        var end = at(e, on: day, cal)
-        if end <= start { end = cal.date(byAdding: .day, value: 1, to: end)! }
+        let start = at(s, on: day, cal), end = at(e, on: e > s ? day : cal.date(byAdding: .day, value: 1, to: day)!, cal)
         if now < end { return Night(key: dayKey(day, cal), start: start, end: end) }
     }
     return nil
@@ -227,32 +243,41 @@ public enum Phase: Equatable {
     case locked(until: Date)
 }
 
-public func lockStart(_ cfg: Config, _ state: State, _ n: Night) -> Date {
-    var s = n.start
-    if state.extendedNight == n.key { s = s.addingTimeInterval(TimeInterval(cfg.extendMinutes * 60)) }
-    return s
+/// Was something pressed for night `n`, when the night it was pressed for ended at `end`? By time, not by date: a
+/// night may move across midnight or get longer after that and is still the same one. (More than a day apart: the Mac's
+/// clock was wrong when it was pressed.)
+func same(_ n: Night, endedAt end: Date) -> Bool { n.start < end && end.timeIntervalSince(n.end) < 26 * 3600 }
+
+func isExtended(_ state: State, _ n: Night) -> Bool {
+    if let e = state.extendedEnd { return same(n, endedAt: e) }
+    return state.extendedNight == n.key // an older file
 }
 
-/// A "Jetzt sperren" counts for the night it was pressed for: after the end of the night before, before its own end.
-/// Pressed during a night it must not reach into the next one, or the whole next day is locked.
+public func lockStart(_ cfg: Config, _ state: State, _ n: Night) -> Date {
+    isExtended(state, n) ? n.start.addingTimeInterval(TimeInterval(cfg.extendMinutes * 60)) : n.start
+}
+
+/// A "Jetzt sperren" counts for the night it was pressed for. It must not reach into the next one, or the whole next
+/// day is locked.
 func manualStart(_ state: State, _ n: Night, _ cal: Calendar = .current) -> Date? {
-    guard let m = state.manualLockStart, let before = cal.date(byAdding: .day, value: -1, to: n.end), m >= before, m < n.end else { return nil }
+    guard let m = state.manualLockStart, m < n.end else { return nil }
+    if let e = state.manualLockEnd { return same(n, endedAt: e) ? m : nil }
+    guard let before = cal.date(byAdding: .day, value: -1, to: n.end), m >= before else { return nil } // an older file
     return m
 }
 
 public func phase(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .current) -> Phase {
     guard cfg.enabled, let n = currentOrNextNight(cfg, now: now, cal: cal) else { return .off }
-    var start = lockStart(cfg, state, n)
-    if let m = manualStart(state, n, cal) { start = min(start, m) }
-    if now < start {
-        let warn = now >= start.addingTimeInterval(TimeInterval(-cfg.warnMinutes * 60))
-        return .free(lockAt: start, warn: warn)
-    }
+    let start = min(lockStart(cfg, state, n), manualStart(state, n, cal) ?? .distantFuture)
     let screenOff = screenEndDate(cfg, n, cal) ?? n.end
-    if now >= screenOff {
+    if now >= screenOff || start >= screenOff {
         // Screen free again before the Nachtruhe ends; the next lock is tomorrow's.
         guard let next = currentOrNextNight(cfg, now: n.end, cal: cal) else { return .off }
         return .free(lockAt: lockStart(cfg, state, next), warn: false)
+    }
+    if now < start {
+        let warn = now >= start.addingTimeInterval(TimeInterval(-cfg.warnMinutes * 60))
+        return .free(lockAt: start, warn: warn)
     }
     if let u = state.unlockUntil, u > now, u > start {
         return .unlocked(relockAt: min(u, screenOff), end: screenOff)
@@ -262,30 +287,32 @@ public func phase(_ cfg: Config, _ state: State, now: Date, cal: Calendar = .cur
 
 /// When the screen lock of night `n` ends, if before the Nachtruhe's end.
 func screenEndDate(_ cfg: Config, _ n: Night, _ cal: Calendar) -> Date? {
-    guard let se = cfg.screenEnd, let m = parseHM(se) else { return nil }
-    var d = at(m, on: n.start, cal)
-    if d <= n.start { d = cal.date(byAdding: .day, value: 1, to: d)! }
+    guard let se = cfg.screenEnd, let m = parseHM(se), let s = parseHM(cfg.start) else { return nil }
+    let d = at(m, on: m > s ? n.start : cal.date(byAdding: .day, value: 1, to: n.start)!, cal)
     return d < n.end ? d : nil
 }
 
 public enum ExtendResult: Equatable { case ok(Date), notNow(String), used }
 
 public func extend(_ cfg: Config, _ state: inout State, now: Date, cal: Calendar = .current) -> ExtendResult {
-    guard case .free(let lockAt, _) = phase(cfg, state, now: now, cal: cal), let n = currentOrNextNight(cfg, now: now, cal: cal) else {
+    guard case .free(let lockAt, _) = phase(cfg, state, now: now, cal: cal), let n = currentOrNextNight(cfg, now: lockAt, cal: cal) else {
         return .notNow("Gerade läuft keine Sperre an.")
     }
-    if state.extendedNight == n.key { return .used }
+    if isExtended(state, n) { return .used }
     if manualStart(state, n, cal) != nil { return .notNow("Die Sperre wurde von Hand gestartet.") }
     let window = TimeInterval(cfg.extendWindowMinutes * 60)
     if lockAt.timeIntervalSince(now) > window { return .notNow("Nur in den letzten \(cfg.extendWindowMinutes) Minuten möglich.") }
     state.extendedNight = n.key
+    state.extendedEnd = n.end
     return .ok(lockStart(cfg, state, n))
 }
 
 /// "Jetzt sperren": the night starts now. Always allowed (it is stricter).
 public func lockNow(_ cfg: Config, _ state: inout State, now: Date, cal: Calendar = .current) -> Date? {
-    guard cfg.enabled, currentOrNextNight(cfg, now: now, cal: cal) != nil else { return nil }
+    guard cfg.enabled, let n = currentOrNextNight(cfg, now: now, cal: cal) else { return nil }
     state.manualLockStart = now
+    // Pressed again, it never ends sooner. (Later than a day from now, it is from before the Mac's clock was put right.)
+    if let e = state.manualLockEnd, e > n.end, e.timeIntervalSince(now) < 26 * 3600 {} else { state.manualLockEnd = n.end }
     state.unlockUntil = nil
     if case .locked(let until) = phase(cfg, state, now: now, cal: cal) { return until }
     return nil
