@@ -65,13 +65,6 @@ func browserLine(_ b: BrowserState, _ now: Date) -> String {
     let when = ago < 90 ? "gerade eben" : ago < 7200 ? "vor \(ago / 60) Minuten" : "zuletzt \(ddf.string(from: last))"
     return "Erweiterung verbunden (\(when))" + (b.problems.isEmpty ? "" : " · \(b.problems.count) Problem(e) mit Seiten-Umbau")
 }
-/// Is a program with this end of its path running? Asked of the kernel: starting pgrep took ten times as long as all the rest.
-func running(_ path: String) -> Bool {
-    var pids = [pid_t](repeating: 0, count: max(0, Int(proc_listallpids(nil, 0))) + 64)
-    let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
-    var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-    return pids.prefix(max(0, Int(n))).contains { proc_pidpath($0, &buffer, UInt32(buffer.count)) > 0 && String(cString: buffer).hasSuffix(path) }
-}
 func chromeRunning() -> Bool { running("/Google Chrome") }
 func agentRunning() -> Bool { running("/Momban.app/Contents/MacOS/Momban") }
 

@@ -16,6 +16,7 @@ if let i = args.firstIndex(of: "--command"), i + 1 < args.count {
     RandomTests(seed: option("--seed") ?? 1, rounds: option("--rounds") ?? 1).commands(args[i + 1])
     print("\(passed) passed, \(failures) failed"); exit(failures == 0 ? 0 : 1)
 }
+if args.contains("--echo") { FileHandle.standardOutput.write(FileHandle.standardInput.readData(ofLength: 1)); sleep(60); exit(0) }
 let cfg = Config()
 
 // schedule
@@ -266,6 +267,20 @@ check(fs.loadState() == fst, "a used +5 and a lock by hand survive a damaged sta
 put(#"{"day": "2026-12-28", "youtubeUsedMs": 5, "linkedinUsedMs": "x", "linkedinPosts": -3, "linkedinPaused": 1}"#, "browser.json")
 check({ let b = fs.loadBrowser(); return b.day == "2026-12-28" && b.youtubeUsedMs == 5 && b.linkedinUsedMs == 0 && b.linkedinPosts == 0 && !b.linkedinPaused }(), "the browser's file, field by field")
 try? FileManager.default.removeItem(at: fdir)
+
+// a program that runs, and one that was replaced while it runs
+let pdir = FileManager.default.temporaryDirectory.appendingPathComponent("momban-program-\(UUID().uuidString)"), pname = "momban-\(UUID().uuidString.prefix(8))", echo = Process(), give = Pipe(), back = Pipe()
+try! FileManager.default.createDirectory(at: pdir, withIntermediateDirectories: true)
+echo.executableURL = pdir.appendingPathComponent(pname); echo.arguments = ["--echo"]; echo.standardInput = give; echo.standardOutput = back
+try! FileManager.default.copyItem(at: URL(fileURLWithPath: args[0]), to: echo.executableURL!)
+check(!running("/" + pname), "a program that doesn't run")
+try! echo.run()
+give.fileHandleForWriting.write(Data("x".utf8)); _ = back.fileHandleForReading.readData(ofLength: 1) // it has started: before that it can't do without its file
+check(running("/" + pname) && running("\(pdir.lastPathComponent)/\(pname)"), "a program that runs")
+try! FileManager.default.removeItem(at: pdir)
+check(running("/" + pname), "a program that was replaced while it runs")
+echo.terminate(); echo.waitUntilExit()
+check(!running("/" + pname), "a program that has ended")
 
 // the old name (OldName.swift): never defaults while the old folder holds the settings
 let home = FileManager.default.temporaryDirectory.appendingPathComponent("momban-home-\(UUID().uuidString)")

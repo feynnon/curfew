@@ -470,6 +470,20 @@ extension Store {
     }
 }
 
+// MARK: - Programs
+
+/// Is a program with this end of its path running? Asked of the kernel: starting pgrep took ten times as long as all the rest
+/// of `momban status`. A program that was replaced while it runs (an update) has no path any more, only its name.
+public func running(_ path: String) -> Bool {
+    var pids = [pid_t](repeating: 0, count: max(0, Int(proc_listallpids(nil, 0))) + 64)
+    let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+    var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+    return pids.prefix(max(0, Int(n))).contains { pid in
+        if proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 { return String(cString: buffer).hasSuffix(path) }
+        return proc_name(pid, &buffer, UInt32(buffer.count)) > 0 && "/" + String(cString: buffer) == path.suffix(from: path.lastIndex(of: "/") ?? path.startIndex)
+    }
+}
+
 // MARK: - Clock (fake time for tests and the stage)
 
 public struct Clock {
