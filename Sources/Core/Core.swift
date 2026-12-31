@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Config
 
-public struct Config: Codable, Equatable {
+public struct Config: Codable, Hashable {
     public var enabled: Bool = true
     public var start: String = "21:45"      // Nachtruhe start, local time
     public var end: String = "06:00"        // Nachtruhe end
@@ -24,7 +24,7 @@ public struct Config: Codable, Equatable {
 
     public init() {}
 
-    public struct Pending: Codable, Equatable {
+    public struct Pending: Codable, Hashable {
         public var field: String
         public var value: String
         public var effectiveAt: Date
@@ -160,7 +160,7 @@ public func applyDuePending(_ cfg: inout Config, state: State, now: Date, cal: C
 
 // MARK: - State
 
-public struct State: Codable, Equatable {
+public struct State: Codable, Hashable {
     public var unlockUntil: Date? = nil       // early unlock: free until
     public var extendedNight: String? = nil   // night key that used its +5
     public var manualLockStart: Date? = nil   // "Jetzt sperren": block started early
@@ -180,9 +180,13 @@ func dayKey(_ d: Date, _ cal: Calendar) -> String {
     return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
 }
 
+/// A time of day on that day. Where the clocks skip it, the first moment after the gap; where it comes twice, the first.
 func at(_ minutes: Int, on day: Date, _ cal: Calendar) -> Date {
-    let d0 = cal.startOfDay(for: day)
-    return cal.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: d0)!
+    var c = cal.dateComponents([.year, .month, .day], from: day)
+    c.hour = minutes / 60; c.minute = minutes % 60
+    let d = cal.date(from: c)!, real = cal.dateComponents([.hour, .minute], from: d)
+    if real.hour == c.hour, real.minute == c.minute { return d }
+    return cal.timeZone.nextDaylightSavingTimeTransition(after: d.addingTimeInterval(-4 * 3600)) ?? d
 }
 
 /// The night that is running now, or else the next one.

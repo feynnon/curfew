@@ -87,6 +87,14 @@ check(applyDuePending(&cp, state: State(), now: t("2026-12-29 10:00"), cal: cal)
 // DST: 2027-03-28 clocks go forward in Berlin
 check(phase(cfg, State(), now: t("2027-03-28 03:30"), cal: cal) == .locked(until: t("2027-03-28 06:00")), "dst night")
 
+// a time the clocks skip is the first moment after the gap, on the same day; Lord Howe's gap is half an hour
+for (zone, day, minutes, want) in [("Europe/Berlin", "2027-03-28", 150, "2027-03-28T01:00:00Z"), ("Australia/Lord_Howe", "2027-10-03", 135, "2027-10-02T15:30:00Z"), ("Pacific/Chatham", "2027-09-26", 210, "2027-09-25T14:00:00Z"), ("Africa/Cairo", "2027-04-30", 30, "2027-04-29T22:00:00Z")] {
+    var z = cal; z.timeZone = TimeZone(identifier: zone)!
+    let noon = z.date(from: DateComponents(year: Int(day.prefix(4)), month: Int(day.dropFirst(5).prefix(2)), day: Int(day.suffix(2)), hour: 12))!
+    let got = ISO8601DateFormatter().string(from: at(minutes, on: noon, z))
+    check(got == want, "\(zone) \(day) \(fmtHM(minutes)): \(got), want \(want)")
+}
+
 // durations: never a colon, always a unit, seconds only in the last 5 minutes
 for (s, want) in [(0, "0 s"), (5, "5 s"), (59.2, "1 min 00 s"), (197, "3 min 17 s"), (300, "5 min 00 s"), (300.5, "6 min"), (1799.2, "30 min"), (3541, "1 h"), (3600, "1 h"), (27720, "7 h 42 min"), (86400, "24 h")] as [(Double, String)] {
     check(fmtCountdown(s) == want, "duration \(s): \(fmtCountdown(s)), want \(want)")
@@ -218,6 +226,7 @@ check(plainDim(left: 61, dim: 60) == 0 && abs(plainDim(left: 0, dim: 60) - 0.65)
 let pipe = Pipe()
 writeNativeMessage(["type": "sync", "n": 1], pipe.fileHandleForWriting); try? pipe.fileHandleForWriting.close()
 check(readNativeMessage(pipe.fileHandleForReading)?["n"] as? Int == 1, "native message framing")
+
 
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)
