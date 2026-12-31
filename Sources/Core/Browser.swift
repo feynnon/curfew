@@ -29,11 +29,21 @@ public let browserFields: [(ext: String, cfg: String)] = [
 
 extension Store {
     var browserURL: URL { dir.appendingPathComponent("browser.json") }
+    /// Field by field like the settings, but without a copy: the extension counts by itself and says it again within
+    /// 30 seconds, and the larger number wins. Only what the user loses with both would be gone.
     public func loadBrowser() -> BrowserState {
-        guard let d = try? Data(contentsOf: browserURL), let b = try? Store.dec.decode(BrowserState.self, from: d) else { return BrowserState() }
+        var b = BrowserState(), f = Fields(browserURL)
+        b.lastSync = f.read("lastSync", Fields.date)
+        b.version = f.read("version", Fields.string)
+        b.day = f.read("day", Fields.string)
+        b.youtubeUsedMs = max(0, f.read("youtubeUsedMs", Fields.int) ?? 0)
+        b.linkedinUsedMs = max(0, f.read("linkedinUsedMs", Fields.int) ?? 0)
+        b.linkedinPosts = max(0, f.read("linkedinPosts", Fields.int) ?? 0)
+        b.linkedinPaused = f.read("linkedinPaused", Fields.bool) ?? false
+        b.problems = f.read("problems") { ($0 as? [Any])?.compactMap { $0 as? String } } ?? []
         return b
     }
-    public func save(_ b: BrowserState) throws { try write(Store.enc.encode(b), browserURL) }
+    public func save(_ b: BrowserState) throws { try write(Store.enc.encode(b), browserURL, copy: false) }
 }
 
 /// The night as the browser sees it: blocked while the screen lock runs and in the free time after an

@@ -29,6 +29,7 @@ let dayTime: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identi
 final class Model: ObservableObject {
     let store = Store()
     let clock: Clock
+    var copied = false                          // the files have their copy, see Store.keepCopies
     @Published var phase: Phase = .off
     @Published var displayPhase: Phase = .off   // what the pill shows (differs during the start-up grace)
     var grace = false                           // just started during a night: the lock waits a moment
@@ -64,6 +65,7 @@ final class Model: ObservableObject {
         store.withLock {
             var c = store.loadConfig(); let s = store.loadState()
             if applyDuePending(&c, state: s, now: now) { try? store.save(c); store.log("pending_applied") }
+            if c != cfg || s != state || !copied { store.keepCopies(); copied = true }
             if c != cfg { cfg = c }
             if s != state { state = s }
         }

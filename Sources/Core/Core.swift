@@ -50,10 +50,12 @@ let ranges: [String: ClosedRange<Int>] = [
     "dimSeconds": 0...86_400, "youtubeMinutes": 0...1440, "linkedinMinutes": 0...1440, "linkedinPosts": 0...1440,
 ]
 
+let timeFields: Set<String> = ["start", "end", "screenEnd"]
+
 /// The value as it is kept ("6:00" is 06:00), or nil if the setting can't have it.
 public func valid(_ field: String, _ value: String) -> String? {
     switch field {
-    case "start", "end", "screenEnd": return parseHM(value).map(fmtHM)
+    case _ where timeFields.contains(field): return parseHM(value).map(fmtHM)
     case "enabled": return Bool(value).map(String.init)
     default: return Int(value).flatMap { ranges[field]?.contains($0) == true ? String($0) : nil }
     }
@@ -219,7 +221,7 @@ public struct Night: Equatable {
 
 func dayKey(_ d: Date, _ cal: Calendar) -> String {
     let c = cal.dateComponents([.year, .month, .day], from: d)
-    return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+    return "\(c.year!)-\(c.month! < 10 ? "0" : "")\(c.month!)-\(c.day! < 10 ? "0" : "")\(c.day!)" // much faster than a format
 }
 
 /// A time of day on that day. Where the clocks skip it, the first moment after the gap; where it comes twice, the first.
@@ -345,22 +347,35 @@ public struct Store {
     public var lockURL: URL { dir.appendingPathComponent(".lock") }
 
     static let enc: JSONEncoder = { let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; e.dateEncodingStrategy = .iso8601; return e }()
-    static let dec: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }()
 
-    public func loadConfig() -> Config {
-        guard let d = try? Data(contentsOf: configURL), let c = try? Store.dec.decode(Config.self, from: d) else { return Config() }
-        return c
-    }
-    public func loadState() -> State {
-        guard let d = try? Data(contentsOf: stateURL), let s = try? Store.dec.decode(State.self, from: d) else { return State() }
-        return s
-    }
-    public func save(_ c: Config) throws { try write(Store.enc.encode(c), configURL) }
-    public func save(_ s: State) throws { try write(Store.enc.encode(s), stateURL) }
-    func write(_ d: Data, _ u: URL) throws {
+    public func loadConfig() -> Config { readConfig().value }
+    public func loadState() -> State { readState().value }
+    public func save(_ c: Config) throws { try write(Store.enc.encode(c), configURL, damaged: !readConfig().problems.isEmpty) }
+    public func save(_ s: State) throws { try write(Store.enc.encode(s), stateURL, damaged: !readState().problems.isEmpty) }
+    /// What is wrong with the files, in plain words. Empty: nothing.
+    public func problems() -> [String] { readConfig().problems + readState().problems }
+
+    /// A file that was damaged stays beside the new one, and every file has a copy, for the day it gets damaged.
+    func write(_ d: Data, _ u: URL, damaged: Bool = false, copy: Bool = true) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if damaged, FileManager.default.fileExists(atPath: u.path) {
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+            let aside = u.deletingPathExtension().appendingPathExtension("damaged-\(f.string(from: Date())).json")
+            if let old = try? Data(contentsOf: u) { try old.write(to: aside, options: .atomic) } else { try FileManager.default.moveItem(at: u, to: aside) } // not even readable
+            log("file_damaged", ["file": u.lastPathComponent, "kept_as": aside.lastPathComponent])
+        }
         try d.write(to: u, options: .atomic)
+        if copy { try d.write(to: copyURL(u), options: .atomic) }
     }
+    func copyURL(_ u: URL) -> URL { u.deletingPathExtension().appendingPathExtension("copy.json") }
+
+    /// An installation from before the copies, or a file changed by hand: once it is read without a problem, it is the copy.
+    public func keepCopies() {
+        for (u, r) in [(configURL, readConfig().problems), (stateURL, readState().problems)] where r.isEmpty {
+            if let d = try? Data(contentsOf: u), d != (try? Data(contentsOf: copyURL(u))) { try? d.write(to: copyURL(u), options: .atomic) }
+        }
+    }
+
     public func log(_ event: String, _ extra: [String: String] = [:]) {
         var o = extra; o["event"] = event; o["at"] = ISO8601DateFormatter().string(from: Date())
         guard let d = try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]) else { return }
@@ -375,6 +390,81 @@ public struct Store {
         if fd >= 0 { flock(fd, LOCK_EX) }
         defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
         return try body()
+    }
+}
+
+// MARK: - Reading a file that may be damaged
+
+/// One of our files, read field by field: a bad value costs only itself. In its place comes the one from the copy of the
+/// last save, so a night is never looser than it was; only without a copy the default. Nobody is locked in by it
+/// either: every value that gets through is one that `momban set` would take.
+struct Fields {
+    let name: String
+    var main: [String: Any]? = nil, copy: [String: Any]? = nil
+    var problems: [String] = []
+
+    init(_ url: URL, copy copyURL: URL? = nil) {
+        self.init(url.lastPathComponent, there: FileManager.default.fileExists(atPath: url.path), try? Data(contentsOf: url), copy: copyURL.flatMap { try? Data(contentsOf: $0) })
+    }
+    init(_ name: String, there: Bool = true, _ data: Data?, copy copyData: Data? = nil) {
+        func object(_ d: Data?) -> [String: Any]? { d.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
+        self.name = name; main = object(data); copy = object(copyData)
+        guard main == nil, there || copy != nil else { return } // no file and no copy: a new installation
+        problems = ["\(name) \(there ? "ist beschädigt" : "fehlt"). Es gilt, \(copy != nil ? "was zuletzt gespeichert wurde" : "was Momban am Anfang mitbringt")."]
+        main = copy
+    }
+
+    /// `needed`: the file always has this field, so without it something is wrong if the copy still knows it.
+    mutating func read<T>(_ key: String, needed: Bool = false, _ parse: (Any) -> T?) -> T? {
+        let raw = main?[key].flatMap { $0 is NSNull ? nil : $0 }
+        if let raw, let v = parse(raw) { return v }
+        let kept = copy?[key].flatMap(parse)
+        if raw != nil || (needed && kept != nil) {
+            problems.append("\(name): \(key) \(raw == nil ? "fehlt" : "hat einen ungültigen Wert"). Es gilt, \(kept != nil ? "was zuletzt gespeichert wurde" : "was Momban am Anfang mitbringt").")
+        }
+        return kept.flatMap { raw != nil || needed ? $0 : nil }
+    }
+    static let iso = ISO8601DateFormatter()
+    static func date(_ v: Any) -> Date? { (v as? String).flatMap { iso.date(from: $0) } }
+    static func string(_ v: Any) -> String? { v as? String }
+    static func bool(_ v: Any) -> Bool? { CFGetTypeID(v as CFTypeRef) == CFBooleanGetTypeID() ? v as? Bool : nil }
+    static func int(_ v: Any) -> Int? { bool(v) != nil || v is String ? nil : (v as? Double).flatMap { Int(exactly: $0) } }
+    /// A setting as `momban set` would take it.
+    static func setting(_ f: String, _ v: Any) -> String? {
+        let text = timeFields.contains(f) ? string(v) : f == "enabled" ? bool(v).map(String.init) : int(v).map(String.init)
+        return text.flatMap { valid(f, $0) }
+    }
+}
+
+extension Store {
+    func readConfig() -> (value: Config, problems: [String]) { Store.config(Fields(configURL, copy: copyURL(configURL))) }
+    func readState() -> (value: State, problems: [String]) { Store.state(Fields(stateURL, copy: copyURL(stateURL))) }
+
+    static func config(_ from: Fields) -> (value: Config, problems: [String]) {
+        var c = Config(), f = from
+        // Without `screenEnd` the screen is locked until the end, which is stricter: that may be missing.
+        for s in settableFields { if let v = f.read(s, needed: s != "screenEnd", { Fields.setting(s, $0) }) { c.setRaw(s, v) } }
+        var lost = false
+        let waiting: [Config.Pending]? = f.read("pending") { v in
+            guard let list = v as? [Any] else { return nil }
+            return list.compactMap { p in
+                let p = p as? [String: Any] ?? [:]
+                guard let s = p["field"] as? String, settableFields.contains(s), let v = (p["value"] as? String).flatMap({ valid(s, $0) }), let at = p["effectiveAt"].flatMap(Fields.date) else { lost = true; return nil }
+                return .init(field: s, value: v, effectiveAt: at)
+            }
+        }
+        c.pending = waiting ?? []
+        if lost { f.problems.append("\(f.name): Eine wartende Änderung war nicht lesbar und entfällt.") }
+        return (c, f.problems)
+    }
+    static func state(_ from: Fields) -> (value: State, problems: [String]) {
+        var s = State(), f = from
+        s.unlockUntil = f.read("unlockUntil", Fields.date)
+        s.extendedNight = f.read("extendedNight", Fields.string)
+        s.extendedEnd = f.read("extendedEnd", Fields.date)
+        s.manualLockStart = f.read("manualLockStart", Fields.date)
+        s.manualLockEnd = f.read("manualLockEnd", Fields.date)
+        return (s, f.problems)
     }
 }
 

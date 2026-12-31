@@ -28,6 +28,7 @@ func out(_ text: String, _ obj: [String: Any]) {
 func refuse(_ reason: String, _ code: String = "locked_by_design") -> Never {
     out(reason, ["ok": false, "error": code, "message": reason]); exit(3)
 }
+func unsaved(_ e: Error) -> Never { let m = "Nicht gespeichert: \(e.localizedDescription)"; out(m, ["ok": false, "error": "not_saved", "message": m]); exit(1) }
 func fail(_ reason: String) -> Never { out(reason, ["ok": false, "error": "usage", "message": reason]); exit(2) }
 
 func phaseInfo(_ c: Config, _ s: State, _ now: Date) -> (String, [String: Any]) {
@@ -97,6 +98,8 @@ case "status":
                     "problems": b.problems]
     let names = Dictionary(aliases.map { ($0.value, $0.key) }, uniquingKeysWith: { a, b in min(a, b) })
     for p in c.pending { text += "\nwartet      \(names[p.field] ?? p.field) → \(p.value) ab \(ddf.string(from: p.effectiveAt))" }
+    let problems = store.problems(); o["problems"] = problems
+    for p in problems { text += "\nachtung     " + p }
     if !agentRunning() { text += "\nhinweis     Die Momban-App läuft nicht. `momban doctor` hilft." }
     out(text, o)
 
@@ -125,7 +128,7 @@ case "set":
             case .invalid(let m): bad = m
             }
         }
-        if bad == nil { try? store.save(c); store.log("set", Dictionary(uniqueKeysWithValues: changes)) }
+        if bad == nil { do { try store.save(c) } catch { unsaved(error) }; store.log("set", Dictionary(uniqueKeysWithValues: changes)) }
     }
     if let b = bad { fail(b) }
     if changes.count > 1 { let real = lines.filter { !$0.contains(" ist schon ") }; lines = real.isEmpty ? ["Nachtruhe ist schon \(rest[1])."] : real }
@@ -136,7 +139,7 @@ case "extend":
     store.withLock {
         c = store.loadConfig(); var s = store.loadState()
         res = extend(c, &s, now: Date())
-        if case .ok = res { try? store.save(s); store.log("extend") }
+        if case .ok = res { do { try store.save(s) } catch { unsaved(error) }; store.log("extend") }
     }
     switch res {
     case .ok(let at): out("+\(c.extendMinutes) Minuten. Nachtruhe jetzt um \(df.string(from: at)).", ["ok": true, "lock_at": iso.string(from: at)])
@@ -149,7 +152,7 @@ case "lock":
     store.withLock {
         let c = store.loadConfig(); var s = store.loadState()
         until = lockNow(c, &s, now: Date())
-        if until != nil { try? store.save(s); store.log("lock_now") }
+        if until != nil { do { try store.save(s) } catch { unsaved(error) }; store.log("lock_now") }
     }
     guard let u = until else {
         let c = store.loadConfig()
@@ -166,7 +169,8 @@ case "log":
     print(lines.joined(separator: "\n"))
 
 case "doctor":
-    var issues: [String] = []
+    var issues = store.problems()
+    if !issues.isEmpty { issues.append("Beim nächsten Speichern (zum Beispiel momban set words \(store.loadConfig().words)) schreibt Momban die Datei neu; die beschädigte bleibt in \(store.dir.path) daneben liegen.") }
     if !agentRunning() { issues.append("Die Momban-App läuft nicht. Starten: launchctl kickstart gui/\(getuid())/org.momban.agent") }
     let plist = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/org.momban.agent.plist")
     if !FileManager.default.fileExists(atPath: plist.path) { issues.append("LaunchAgent fehlt: scripts/install.sh ausführen.") }

@@ -231,6 +231,35 @@ check((r["usage"] as? [String: Any])?["youtubeUsedMs"] as? Int == 1000, "new day
 check(browserSilent(BrowserState(), chromeRunning: true, now: Date()) && !browserSilent(BrowserState(), chromeRunning: false, now: Date()), "silent extension detection")
 try? FileManager.default.removeItem(at: tmp)
 
+// a damaged file: good values survive, a bad one is what it was, and the file stays beside the new one
+let fdir = FileManager.default.temporaryDirectory.appendingPathComponent("momban-files-\(UUID().uuidString)"), fs = Store(dir: fdir)
+func put(_ text: String, _ file: String = "config.json") { try! FileManager.default.createDirectory(at: fdir, withIntermediateDirectories: true); try! Data(text.utf8).write(to: fdir.appendingPathComponent(file)) }
+func files(_ part: String) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: fdir.path)) ?? []).filter { $0.contains(part) } }
+check(fs.loadConfig() == Config() && fs.problems().isEmpty, "a new installation has no problem")
+put(#"{"enabled": true, "start": "20:00", "words": 300, "pending": [], "fromTheFuture": {"a": 1}}"#)
+check(fs.loadConfig().start == "20:00" && fs.loadConfig().words == 300 && fs.loadConfig().end == "06:00" && fs.problems().isEmpty, "a file from another version loads")
+fs.keepCopies()
+put(#"{"enabled": true, "start": "20:30", "words": 200, "warnMinutes": "5", "dimSeconds": -1, "end": "26:00", "youtubeMinutes": 1e300, "pending": [{"field": "words", "value": "1"}]}"#)
+check({ let c = fs.loadConfig(); return c.start == "20:30" && c.words == 200 && c.warnMinutes == 30 && c.end == "06:00" && c.youtubeMinutes == nil && c.pending.isEmpty }(), "bad values cost only themselves")
+check(fs.problems().count == 5, "and each is told: \(fs.problems())")
+var fc = Config(); fc.words = 300; fc.start = "20:00"; fc.youtubeMinutes = 30; fc.screenEnd = "23:30"
+try! fs.save(fc)
+check(files("damaged").count == 1 && fs.problems().isEmpty && fs.loadConfig() == fc, "saving keeps the damaged file beside the new one")
+for bad in ["", "{", "[]", "null", #"{"start": "20:00""#] {
+    put(bad)
+    check(fs.loadConfig() == fc && fs.problems().count == 1, "damaged as a whole (\(bad)): what was saved last")
+}
+try! FileManager.default.removeItem(at: fdir.appendingPathComponent("config.json"))
+check(fs.loadConfig() == fc && fs.problems().count == 1, "gone: what was saved last")
+put(#"{"enabled": true, "start": "20:00", "end": "06:00", "words": 300, "youtubeMinutes": "30"}"#)
+check(fs.loadConfig().youtubeMinutes == 30 && fs.loadConfig().screenEnd == nil, "a limit doesn't vanish; without a time for the screen it is locked until the end")
+var fst = State(); _ = extend(Config(), &fst, now: t("2026-12-28 21:41"), cal: cal); _ = lockNow(Config(), &fst, now: t("2026-12-28 21:46"), cal: cal)
+try! fs.save(fst); put("}", "state.json")
+check(fs.loadState() == fst, "a used +5 and a lock by hand survive a damaged state file")
+put(#"{"day": "2026-12-28", "youtubeUsedMs": 5, "linkedinUsedMs": "x", "linkedinPosts": -3, "linkedinPaused": 1}"#, "browser.json")
+check({ let b = fs.loadBrowser(); return b.day == "2026-12-28" && b.youtubeUsedMs == 5 && b.linkedinUsedMs == 0 && b.linkedinPosts == 0 && !b.linkedinPaused }(), "the browser's file, field by field")
+try? FileManager.default.removeItem(at: fdir)
+
 // the old name (OldName.swift): never defaults while the old folder holds the settings
 let home = FileManager.default.temporaryDirectory.appendingPathComponent("momban-home-\(UUID().uuidString)")
 let support = home.appendingPathComponent("Library/Application Support")
