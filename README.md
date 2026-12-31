@@ -26,7 +26,8 @@ The extension in `extension/` (LinkedIn feed budget, 1 h of YouTube a day, no Sh
 ## Rules (the ratchet)
 
 - Earlier or stricter: applies at once.
-- Later or looser (incl. switching it off): applies after 24 hours, never in the middle of a night.
+- Later or looser (incl. switching it off): applies after 24 hours, never while the screen is locked.
+- Two equal times are no night. That, too, waits 24 hours.
 - `+5 Minuten` only in the last 5 minutes, once per evening.
 - No command unlocks. Agents cannot let you out.
 - After a login or restart during the night, the lock comes 2 minutes later, so a broken lock can never trap you.
@@ -43,7 +44,9 @@ momban lock                     # lock now, until 06:00
 momban log | doctor | config
 ```
 
-Refused changes exit with code 3.
+Refused changes exit with code 3, invalid ones (such as 0 words, more than a day of minutes, or a free screen outside the night) with 2.
+
+If a file in the data folder is damaged, only its bad values are lost, and the ones from the last save (`*.copy.json`) take their place. `momban status` and `momban doctor` say so; the damaged file stays beside the new one.
 
 ## Build and install
 

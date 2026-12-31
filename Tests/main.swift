@@ -9,6 +9,13 @@ func t(_ s: String) -> Date { // "2026-12-28 21:15"
     let f = DateFormatter(); f.calendar = cal; f.timeZone = cal.timeZone; f.dateFormat = "yyyy-MM-dd HH:mm:ss"
     return f.date(from: s.count == 16 ? s + ":00" : s)!
 }
+let args = CommandLine.arguments, verbose = args.contains("--verbose")
+func option(_ name: String) -> Int? { args.firstIndex(of: name).flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } }
+if let i = option("--walk") { walkAlone(i, deeper: option("--deeper") ?? 0); exit(0) }
+if let i = args.firstIndex(of: "--command"), i + 1 < args.count {
+    RandomTests(seed: option("--seed") ?? 1, rounds: option("--rounds") ?? 1).commands(args[i + 1])
+    print("\(passed) passed, \(failures) failed"); exit(failures == 0 ? 0 : 1)
+}
 let cfg = Config()
 
 // schedule
@@ -307,6 +314,10 @@ let pipe = Pipe()
 writeNativeMessage(["type": "sync", "n": 1], pipe.fileHandleForWriting); try? pipe.fileHandleForWriting.close()
 check(readNativeMessage(pipe.fileHandleForReading)?["n"] as? Int == 1, "native message framing")
 
+let only = args.firstIndex(of: "--only").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }, examplesFailed = failures
+if only != "walk" { randomInputs(seed: option("--seed") ?? 1, rounds: option("--rounds") ?? 1) }
+if only != "random" { walkEverySequence(deeper: option("--deeper") ?? 0) }
+if only != nil { failures -= examplesFailed } // --only walk: does it find it alone?
 
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

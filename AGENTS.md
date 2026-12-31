@@ -33,6 +33,7 @@ docs/design.md how it looks and speaks, extension/CLAUDE.md how the Chrome half 
 ```sh
 scripts/build.sh        # builds everything and runs the tests; needs only swiftc
 scripts/merge-gate.sh   # all checks, before a merge
+scripts/mutants.py      # breaks the code on purpose and wants the tests to notice; minutes, by hand
 ```
 
 See the app on a hidden display, never on the user's: "Stage test" in README.md.
@@ -45,6 +46,16 @@ or the lock, count `shield_up` in `events.ndjson` after a real lock: it must be 
 
 A test with its own home folder needs `CFFIXED_USER_HOME` next to `HOME`: Swift ignores `HOME`
 and would work on the real data. `MOMBAN_DIR` is enough for the command alone.
+
+## Tests
+
+Write a rule as a rule, for every input, not only as an example. Which change needs what:
+
+- A setting, an action or anything about when the screen is closed → `Tests/walk.swift`, which walks through every
+  sequence of actions on the real code. New action into `allWalks`, new rule into `step` or `look`, new place into `Reached`.
+- Anything read from outside (arguments, files, Chrome's messages) or counted with the calendar → `Tests/random.swift`
+  or `Tests/command.swift`. A failure prints its seed; `build/momban-tests --seed 7 --rounds 20` looks further.
+- A new rule → a line in `scripts/mutants.py` that breaks it. A test that no break can fail proves nothing.
 
 ## Changes
 

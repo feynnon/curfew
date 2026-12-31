@@ -25,6 +25,7 @@ run "nothing private, in any commit" scripts/privacy-check.sh "$base"
 run "commit authors" authors
 run "colours, type and contrast" scripts/tokens.py --check
 run "build and tests" scripts/build.sh
+run "every sequence, one step deeper" build/momban-tests --only walk --deeper 1
 run "from curfew to Momban" Tests/migration.sh
 if [[ -e extension/node_modules ]]; then run "Chrome extension" extension
 else run "Chrome extension" bash -c 'echo "no extension/node_modules: cd extension && npm install"; exit 1'; fi

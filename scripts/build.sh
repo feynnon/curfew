@@ -4,9 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 SW="swiftc -swift-version 5 -O"
-$SW Sources/Core/*.swift Tests/main.swift -o build/momban-tests
+$SW Sources/Core/*.swift Tests/*.swift -o build/momban-tests
 ./build/momban-tests
 $SW Sources/Core/*.swift Sources/CLI/main.swift -o build/momban
+./build/momban-tests --command build/momban
 # CLI smoke test on a throwaway data folder: every read-only command must run cleanly.
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 for c in status "status --json" config help "log 1"; do MOMBAN_DIR="$T" ./build/momban $c >/dev/null || { echo "CLI smoke test failed: momban $c"; exit 1; }; done
