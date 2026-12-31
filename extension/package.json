@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/e2e.mjs && node test/store.mjs && node test/momban.mjs && node test/update.mjs",
+    "test": "node test/limits.mjs && node test/e2e.mjs && node test/store.mjs && node test/momban.mjs && node test/update.mjs",
     "package": "sh scripts/package.sh"
   },
   "devDependencies": {

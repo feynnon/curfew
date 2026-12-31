@@ -97,17 +97,7 @@ $("f").addEventListener("submit", async (e) => {
     load();
     return;
   }
-  const next = {
-    maxMinutes,
-    maxPosts,
-    ytMaxMinutes,
-    // Today the stricter of old and new applies; tomorrow the new values.
-    prevMaxMinutes: eff.maxMinutes,
-    prevMaxPosts: eff.maxPosts,
-    prevYtMaxMinutes: eff.ytMaxMinutes,
-    changedDay: LFL.today(),
-  };
-  await chrome.storage.local.set({ settings: { ...settings, ...next } }); // keep other settings (language)
+  await chrome.storage.local.set({ settings: LFL.changeLimits(settings, { maxMinutes, maxPosts, ytMaxMinutes }) });
   const raised = maxMinutes > eff.maxMinutes || maxPosts > eff.maxPosts || ytMaxMinutes > eff.ytMaxMinutes;
   $("msg").textContent = raised ? LFL.t("popSavedRaised") : LFL.t("popSaved");
   load();

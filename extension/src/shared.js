@@ -28,6 +28,21 @@ var LFL = (() => {
     return { maxMinutes: cur.maxMinutes, maxPosts: cur.maxPosts, ytMaxMinutes: cur.ytMaxMinutes };
   };
 
+  // The settings after the user asks for new limits: today the stricter of old and new applies, tomorrow the new ones.
+  const changeLimits = (s, { maxMinutes, maxPosts, ytMaxMinutes }) => {
+    const now = effectiveLimits(s);
+    return {
+      ...s, // keep other settings (language)
+      maxMinutes,
+      maxPosts,
+      ytMaxMinutes,
+      prevMaxMinutes: now.maxMinutes,
+      prevMaxPosts: now.maxPosts,
+      prevYtMaxMinutes: now.ytMaxMinutes,
+      changedDay: today(),
+    };
+  };
+
   const isExhausted = (state, limits) =>
     state.usedMs >= limits.maxMinutes * 60000 || state.posts >= limits.maxPosts;
 
@@ -108,5 +123,5 @@ var LFL = (() => {
   const withApp = ({ curfew, ...data } = {}) => ({ ...data, momban: data.momban ?? curfew });
   const mombanConnected = (c) => !!(c && c.connected && Date.now() - c.at < 5 * 60000);
 
-  return { DEFAULTS, nightActive, withApp, mombanConnected, today, freshState, normState, effectiveLimits, isExhausted, summary, normYt, ytSummary, parts, fmt, reportHealth, t, setLang, getLang };
+  return { DEFAULTS, nightActive, withApp, mombanConnected, today, freshState, normState, effectiveLimits, changeLimits, isExhausted, summary, normYt, ytSummary, parts, fmt, reportHealth, t, setLang, getLang };
 })();
