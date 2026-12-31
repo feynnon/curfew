@@ -154,6 +154,18 @@ check(requestChange(&cb, field: "youtubeMinutes", value: "45", now: t("2026-12-2
 check(requestChange(&cb, field: "youtubeMinutes", value: "90", now: t("2026-12-28 10:00")) == .pending(t("2026-12-29 10:00")) && cb.youtubeMinutes == 45, "yt higher waits")
 check(requestChange(&cb, field: "linkedinPosts", value: "-1", now: t("2026-12-28 10:00")) == .invalid("Ungültiger Wert für linkedinPosts: -1"), "negative invalid")
 
+// no number is large enough to stop the program, and a time is kept as a time
+for f in settableFields {
+    var ce = Config(); ce.youtubeMinutes = 60
+    for v in [String(Int.max), String(Int.min), "99999999999999999999", "-1", "", " ", "0x10", "1e3", "5 ", "nope", "+9:05", "21:45:", "24:00", "٢١:٤٥"] {
+        if case .invalid = requestChange(&ce, field: f, value: v, now: t("2026-12-28 10:00")) {} else { check(false, "\(f) takes \"\(v)\"") }
+    }
+}
+var cq = Config()
+check(requestChange(&cq, field: "start", value: "9:05", now: t("2026-12-28 10:00")) == .pending(t("2026-12-29 10:00")) || cq.start == "09:05", "9:05 is a time")
+check(requestChange(&cq, field: "end", value: "7:00", now: t("2026-12-28 10:00")) == .applied && cq.end == "07:00", "7:00 is kept as 07:00")
+check(int(1e300) == nil && int(-Double.infinity) == nil && int(Double.nan) == nil && int(3.9) == 3 && int("12") == 12 && int([1]) == nil, "numbers from the browser")
+
 // native messaging host
 let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("momban-test-\(UUID().uuidString)")
 let hs = Store(dir: tmp)

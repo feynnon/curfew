@@ -34,14 +34,30 @@ public struct Config: Codable, Hashable {
 public let looseningDelay: TimeInterval = 24 * 3600
 
 public func parseHM(_ s: String) -> Int? {
-    let p = s.split(separator: ":")
-    guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]), (0..<24).contains(h), (0..<60).contains(m) else { return nil }
+    let p = s.split(separator: ":", omittingEmptySubsequences: false)
+    guard p.count == 2, p.allSatisfy({ (1...2).contains($0.count) && $0.utf8.allSatisfy { (48...57).contains($0) } }),
+          let h = Int(p[0]), let m = Int(p[1]), h < 24, m < 60 else { return nil }
     return h * 60 + m
 }
 public func fmtHM(_ m: Int) -> String { String(format: "%02d:%02d", (m / 60) % 24, m % 60) }
 
 // Offsets from noon, so a night block that crosses midnight compares in order.
 func noonOffset(_ m: Int) -> Int { (m - 720 + 1440) % 1440 }
+
+/// What a setting may be. Without an upper end one large number stops the app, and with it the lock.
+let ranges: [String: ClosedRange<Int>] = [
+    "words": 1...10_000, "freeMinutes": 0...1440, "warnMinutes": 0...1440, "extendMinutes": 0...1440, "extendWindowMinutes": 0...1440,
+    "dimSeconds": 0...86_400, "youtubeMinutes": 0...1440, "linkedinMinutes": 0...1440, "linkedinPosts": 0...1440,
+]
+
+/// The value as it is kept ("6:00" is 06:00), or nil if the setting can't have it.
+public func valid(_ field: String, _ value: String) -> String? {
+    switch field {
+    case "start", "end", "screenEnd": return parseHM(value).map(fmtHM)
+    case "enabled": return Bool(value).map(String.init)
+    default: return Int(value).flatMap { ranges[field]?.contains($0) == true ? String($0) : nil }
+    }
+}
 
 public enum Strictness { case tighter, looser, same }
 
@@ -60,15 +76,14 @@ public func compare(field: String, old: String, new: String) -> Strictness? {
         guard let o = parseHM(old) else { return .looser } // from "until end" to earlier
         return noonOffset(n) > noonOffset(o) ? .tighter : .looser
     case "words", "warnMinutes", "dimSeconds":
-        guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
-        if field == "words" && n < 1 { return nil }
+        guard let o = Int(old), let n = Int(new) else { return nil }
         return n > o ? .tighter : .looser
     case "youtubeMinutes", "linkedinMinutes", "linkedinPosts":
-        guard let n = Int(new), n >= 0, n <= 1440 else { return nil }
+        guard let n = Int(new) else { return nil }
         guard let o = Int(old) else { return .tighter } // first value: adopt
         return n < o ? .tighter : .looser
     case "freeMinutes", "extendMinutes", "extendWindowMinutes":
-        guard let o = Int(old), let n = Int(new), n >= 0 else { return nil }
+        guard let o = Int(old), let n = Int(new) else { return nil }
         return n < o ? .tighter : .looser
     case "enabled":
         guard let o = Bool(old), let n = Bool(new) else { return nil }
@@ -128,7 +143,7 @@ public enum SetResult: Equatable {
 /// The ratchet. Stricter applies now; looser waits 24 h (and never lands inside a running block).
 public func requestChange(_ cfg: inout Config, field: String, value: String, now: Date) -> SetResult {
     guard settableFields.contains(field), let old = cfg.get(field) else { return .invalid("Unbekannte Einstellung: \(field)") }
-    guard let kind = compare(field: field, old: old, new: value) else { return .invalid("Ungültiger Wert für \(field): \(value)") }
+    guard let value = valid(field, value), let kind = compare(field: field, old: old, new: value) else { return .invalid("Ungültiger Wert für \(field): \(value)") }
     switch kind {
     case .same:
         cfg.pending.removeAll { $0.field == field }

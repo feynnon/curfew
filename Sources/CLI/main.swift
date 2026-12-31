@@ -161,7 +161,7 @@ case "unlock":
     refuse("Entsperren geht nur am Sperrbildschirm, durch Tippen. Auch Agents können das nicht.")
 
 case "log":
-    let n = Int(rest.first ?? "") ?? 20
+    guard let n = Int(rest.first ?? "20"), n >= 0 else { fail("Aufruf: momban log [n], zum Beispiel momban log 20") }
     let lines = ((try? String(contentsOf: store.eventsURL, encoding: .utf8)) ?? "").split(separator: "\n").suffix(n)
     print(lines.joined(separator: "\n"))
 

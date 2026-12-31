@@ -47,9 +47,10 @@ public func browserNight(_ cfg: Config, _ state: State, now: Date, cal: Calendar
     }
 }
 
+/// Never trust a number: an Int made from 1e300 would stop the program.
 func int(_ v: Any?) -> Int? {
     if let i = v as? Int { return i }
-    if let d = v as? Double { return Int(d) }
+    if let d = v as? Double { return Int(exactly: d.rounded(.towardZero)) }
     if let s = v as? String { return Int(s) }
     return nil
 }
@@ -71,7 +72,7 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
             let local = req["limits"] as? [String: Any] ?? [:]
             var adopted: [String: String] = [:]
             for f in browserFields where c.get(f.cfg) == "" {
-                if let v = int(local[f.ext]), v >= 0 { c.setRaw(f.cfg, String(v)); adopted[f.cfg] = String(v) }
+                if let v = int(local[f.ext]), let limit = valid(f.cfg, String(min(v, 1440))) { c.setRaw(f.cfg, limit); adopted[f.cfg] = limit }
             }
             if !adopted.isEmpty { changed = true; store.log("browser_limits_adopted", adopted) }
 
@@ -82,7 +83,7 @@ public func handleHostMessage(_ req: [String: Any], store: Store, now: Date, cal
             let day = req["day"] as? String
             let yt = req["youtube"] as? [String: Any] ?? [:]
             let li = req["linkedin"] as? [String: Any] ?? [:]
-            let (ytMs, liMs, liPosts) = (int(yt["usedMs"]) ?? 0, int(li["usedMs"]) ?? 0, int(li["posts"]) ?? 0)
+            let (ytMs, liMs, liPosts) = (max(0, int(yt["usedMs"]) ?? 0), max(0, int(li["usedMs"]) ?? 0), max(0, int(li["posts"]) ?? 0))
             // Usage only grows during a day: if the extension's storage was reset (reinstalled, new id),
             // Momban still knows what was used and gives it back below.
             if day == nil {
